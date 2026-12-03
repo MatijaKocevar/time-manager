@@ -61,6 +61,12 @@ export function UrnikNetRequestsView({
         openDialog()
     }
 
+    const handleSelectTimeChange = (mode: "START" | "END") => {
+        setRequestCategory(mode === "START" ? "TIME_CHANGE_START" : "TIME_CHANGE_END")
+        setSelectedType(null)
+        openDialog()
+    }
+
     const isConnected = !!user.lastUrnikTestAt
 
     const urnikNetRequests = requestsResult?.data || []
@@ -151,6 +157,19 @@ export function UrnikNetRequestsView({
                                 <DropdownMenuSubContent>
                                     <DropdownMenuItem onClick={handleSelectFreeHours}>
                                         {t.typeFreeHours}
+                                    </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>{t.timeChangeLabel}</DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem
+                                        onClick={() => handleSelectTimeChange("START")}
+                                    >
+                                        {t.typeStartTime}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleSelectTimeChange("END")}>
+                                        {t.typeEndTime}
                                     </DropdownMenuItem>
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>

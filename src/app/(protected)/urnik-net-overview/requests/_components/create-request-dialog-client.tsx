@@ -5,6 +5,7 @@ import { RequestTypeSelector } from "./request-type-selector"
 import { CreateRequestForm } from "./create-request-form"
 import { CreateDayRequestForm } from "./create-day-request-form"
 import { CreateFreeHoursRequestForm } from "./create-free-hours-request-form"
+import { CreateTimeChangeRequestForm } from "./create-time-change-request-form"
 import { useCreateRequestStore } from "../_stores/create-request-store"
 
 interface CreateRequestDialogClientProps {
@@ -106,6 +107,12 @@ export function CreateRequestDialogClient({
                             retryButton={retryButton}
                             typeFreeHours={typeFreeHours}
                         />
+                    )}
+                    {requestCategory === "TIME_CHANGE_START" && (
+                        <CreateTimeChangeRequestForm mode="START" />
+                    )}
+                    {requestCategory === "TIME_CHANGE_END" && (
+                        <CreateTimeChangeRequestForm mode="END" />
                     )}
                 </div>
             </DialogContent>

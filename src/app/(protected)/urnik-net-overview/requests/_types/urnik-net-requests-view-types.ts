@@ -39,12 +39,15 @@ export interface UrnikNetRequestsViewTranslations {
     hoursLabel: string
     daysLabel: string
     freeHoursLabel: string
+    timeChangeLabel: string
     typeWork: string
     typeWorkFromHome: string
     typeVacation: string
     typeSickLeave: string
     typeDayWorkFromHome: string
     typeFreeHours: string
+    typeStartTime: string
+    typeEndTime: string
     table: {
         no: string
         requestDate: string
