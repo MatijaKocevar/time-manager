@@ -91,11 +91,11 @@ export function registerUrnikTools(server: McpServer) {
             title: "Get urnik.net requests",
             description:
                 "The user's requests as shown on urnik.net (My Requests): number, type, period, days, hours, " +
-                "arrival/departure, status and notes. Requires linked urnik.net credentials; reads live from urnik.net.",
+                "current and requested values, status and notes. Requires linked urnik.net credentials; reads live from urnik.net.",
             inputSchema: z.object({
                 month: monthSchema
                     .optional()
-                    .describe("Only requests whose period is in this month"),
+                    .describe("Month to load from urnik.net, e.g. 2026-10"),
             }),
         },
         async ({ month }, ctx) =>

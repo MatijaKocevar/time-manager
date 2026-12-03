@@ -7,8 +7,8 @@ interface RequestsTableHeaderProps {
     period: string
     days: string
     hours: string
-    arrival: string
-    departure: string
+    current: string
+    requested: string
     status: string
     confirmedBy: string
     notes: string
@@ -22,8 +22,8 @@ export function RequestsTableHeader({
     period,
     days,
     hours,
-    arrival,
-    departure,
+    current,
+    requested,
     status,
     confirmedBy,
     notes,
@@ -38,8 +38,8 @@ export function RequestsTableHeader({
                 <TableHead className="min-w-[120px]">{period}</TableHead>
                 <TableHead className="text-right min-w-[80px]">{days}</TableHead>
                 <TableHead className="text-right min-w-[80px]">{hours}</TableHead>
-                <TableHead className="min-w-[100px]">{arrival}</TableHead>
-                <TableHead className="min-w-[100px]">{departure}</TableHead>
+                <TableHead className="min-w-[100px]">{current}</TableHead>
+                <TableHead className="min-w-[100px]">{requested}</TableHead>
                 <TableHead className="text-center min-w-[120px]">{status}</TableHead>
                 <TableHead className="min-w-[150px]">{confirmedBy}</TableHead>
                 <TableHead className="min-w-[200px]">{notes}</TableHead>

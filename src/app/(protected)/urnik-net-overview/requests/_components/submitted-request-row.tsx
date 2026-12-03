@@ -16,8 +16,8 @@ export function SubmittedRequestRow({ request, index }: SubmittedRequestRowProps
             <TableCell>{request.period}</TableCell>
             <TableCell className="text-right">{request.days}</TableCell>
             <TableCell className="text-right">{request.hours}</TableCell>
-            <TableCell>{request.arrivalRequests}</TableCell>
-            <TableCell>{request.departureRequests}</TableCell>
+            <TableCell>{request.current}</TableCell>
+            <TableCell>{request.requested}</TableCell>
             <TableCell className="text-center">
                 <span className={getStatusColor(request.status)}>{request.status}</span>
             </TableCell>
