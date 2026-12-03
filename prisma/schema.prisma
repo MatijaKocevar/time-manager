@@ -490,6 +490,7 @@ enum UrnikRequestCategory {
   HOUR
   DAY
   FREE_HOURS
+  TIME_CHANGE
 }
 
 model AutoCheckoutCancellation {
