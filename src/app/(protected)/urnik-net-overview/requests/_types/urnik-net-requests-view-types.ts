@@ -52,8 +52,8 @@ export interface UrnikNetRequestsViewTranslations {
         period: string
         days: string
         hours: string
-        arrival: string
-        departure: string
+        current: string
+        requested: string
         status: string
         confirmedBy: string
         notes: string
