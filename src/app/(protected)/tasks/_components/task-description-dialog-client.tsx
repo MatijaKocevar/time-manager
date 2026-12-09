@@ -38,10 +38,12 @@ export function TaskDescriptionDialogClient({ translations }: TaskDescriptionDia
         useTaskDescription()
 
     const handleImageUploadRef = useRef(handleImageUpload)
-    handleImageUploadRef.current = handleImageUpload
-
     const taskIdRef = useRef(taskId)
-    taskIdRef.current = taskId
+
+    useEffect(() => {
+        handleImageUploadRef.current = handleImageUpload
+        taskIdRef.current = taskId
+    }, [handleImageUpload, taskId])
 
     const editor = useEditor({
         extensions: [

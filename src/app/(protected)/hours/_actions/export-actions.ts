@@ -17,9 +17,12 @@ import { requireAuth, requireAdmin } from "@/lib/auth-helpers"
 import { validateInput } from "@/lib/validation"
 import { computeAttendanceData } from "@/lib/attendance"
 import { formatDateKey } from "../_utils/date-helpers"
-import { calculateWorkingDaysSync, calculateOvertime } from "../_utils/calculation-helpers"
-import { HOUR_TYPES, HOUR_TYPE_VALUES } from "../_constants/hour-types"
+import { calculateOvertime } from "../_utils/calculation-helpers"
+import { HOUR_TYPES } from "../_constants/hour-types"
 import { countsTowardWorkHours } from "@/lib/hour-types"
+import { calculateWorkingDaysToDate } from "@/lib/balance-helpers"
+import { toZonedTime } from "date-fns-tz"
+import { APP_TIMEZONE } from "@/lib/utils"
 
 export async function fetchMonthlyHourData(
     userId: string,
@@ -50,7 +53,7 @@ export async function fetchMonthlyHourData(
 
     const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { name: true, email: true, workHoursPerDay: true },
+        select: { name: true, email: true, workHoursPerDay: true, timeZone: true },
     })
 
     const holidays = await prisma.holiday.findMany({
@@ -109,19 +112,25 @@ export async function fetchMonthlyHourData(
         currentDate.setDate(currentDate.getDate() + 1)
     }
 
-    const workingDays = calculateWorkingDaysSync(startDate, endDate, holidays)
+    const nowInZone = toZonedTime(new Date(), user?.timeZone || APP_TIMEZONE)
+    const todayKey = formatDateKey(nowInZone)
+    const summaryDays = dailyData.filter((day) => day.date <= todayKey)
+    const monthStartLocal = new Date(year, monthNum - 1, 1)
+    const monthEndLocal = new Date(year, monthNum, 0)
+    const workingDays = calculateWorkingDaysToDate(
+        monthStartLocal,
+        monthEndLocal,
+        holidays,
+        nowInZone
+    )
     const hoursPerDay = user?.workHoursPerDay || 8
     const expectedHours = workingDays * hoursPerDay
-    const totalHours = dailyData.reduce((sum, day) => sum + day.grandTotal, 0)
-    const overtimeUsed = dailyData.reduce(
-        (sum, day) => sum + (day.byType[HOUR_TYPE_VALUES.OVERTIME_USE] || 0),
-        0
-    )
-    const overtime = calculateOvertime(totalHours, workingDays, hoursPerDay, overtimeUsed)
+    const totalHours = summaryDays.reduce((sum, day) => sum + day.grandTotal, 0)
+    const overtime = calculateOvertime(totalHours, workingDays, hoursPerDay)
 
     const hoursByType: Record<string, number> = {}
     for (const hourType of HOUR_TYPES) {
-        hoursByType[hourType.value] = dailyData.reduce(
+        hoursByType[hourType.value] = summaryDays.reduce(
             (sum, day) => sum + (day.byType[hourType.value] || 0),
             0
         )

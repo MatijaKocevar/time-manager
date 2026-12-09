@@ -16,6 +16,7 @@ import {
     updateList,
 } from "@/app/(protected)/tasks/_actions/list-actions"
 import { getTaskTimeEntries } from "@/app/(protected)/tasks/_actions/task-time-actions"
+import { getListOverview } from "@/app/(protected)/tasks/_actions/list-overview-actions"
 import { errorResult, jsonResult, runTool } from "../lib/tool-helpers"
 
 const taskStatusSchema = z.enum(["TODO", "IN_PROGRESS", "DONE", "ON_HOLD", "CANCELED"])
@@ -123,6 +124,7 @@ export function registerTaskTools(server: McpServer) {
                         endTime: entry.endTime,
                         durationSeconds: entry.duration,
                         type: entry.type,
+                        isBillable: entry.isBillable,
                     })),
                 })
             })
@@ -220,6 +222,41 @@ export function registerTaskTools(server: McpServer) {
                 "privacy and task count.",
         },
         async (ctx) => runTool(ctx, async () => jsonResult((await getLists()).map(toListSummary)))
+    )
+
+    server.registerTool(
+        "get_list_overview",
+        {
+            title: "Get list overview",
+            description:
+                "Get a task list's totals: tracked time split into billable work seconds and non-billable seconds, " +
+                "task count, first and last entry dates, and whether a timer is running on the list. " +
+                "Non-billable work counts toward the list but not toward working hours.",
+            inputSchema: z.object({
+                listId: z.string().describe("List id. Use list_task_lists to see available lists."),
+            }),
+        },
+        async ({ listId }, ctx) =>
+            runTool(ctx, async () => {
+                const result = await getListOverview({ listId })
+
+                if ("error" in result) {
+                    return errorResult(result.error)
+                }
+
+                return jsonResult({
+                    listId: result.data.listId,
+                    listName: result.data.listName,
+                    listColor: result.data.listColor,
+                    totalSeconds: Math.round(result.data.totalHours * 3600),
+                    workSeconds: Math.round(result.data.workHours * 3600),
+                    nonBillableSeconds: Math.round(result.data.nonBillableHours * 3600),
+                    taskCount: result.data.taskCount,
+                    firstEntryAt: result.data.firstEntryAt,
+                    lastEntryAt: result.data.lastEntryAt,
+                    activeTimer: result.data.activeTimer,
+                })
+            })
     )
 
     server.registerTool(

@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from "react"
+import { createContext, useContext, useState, useCallback, ReactNode } from "react"
 
 interface BreadcrumbContextValue {
     overrides: Record<string, string>
@@ -17,10 +17,13 @@ export function BreadcrumbProvider({
     initialOverrides?: Record<string, string>
 }) {
     const [overrides, setOverridesState] = useState<Record<string, string>>(initialOverrides)
+    const [prevInitialOverrides, setPrevInitialOverrides] =
+        useState<Record<string, string>>(initialOverrides)
 
-    useEffect(() => {
+    if (initialOverrides !== prevInitialOverrides) {
+        setPrevInitialOverrides(initialOverrides)
         setOverridesState(initialOverrides)
-    }, [initialOverrides])
+    }
 
     const setOverrides = useCallback((data: Record<string, string>) => {
         setOverridesState((prev) => ({ ...prev, ...data }))

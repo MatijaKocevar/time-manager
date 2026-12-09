@@ -7,6 +7,7 @@ interface TimeSheetsState {
     selectedDate: Date
     isLoading: boolean
     error: string | null
+    isInitialized: boolean
     taskFilter: TimeSheetTaskFilter
     dayEntriesDialog: {
         isOpen: boolean
@@ -20,6 +21,7 @@ interface TimeSheetsActions {
     setSelectedDate: (date: Date) => void
     setLoading: (loading: boolean) => void
     setError: (error: string | null) => void
+    setIsInitialized: (isInitialized: boolean) => void
     setTaskFilter: (filter: TimeSheetTaskFilter) => void
     goToPreviousPeriod: () => void
     goToNextPeriod: () => void
@@ -33,6 +35,7 @@ export const useTimeSheetsStore = create<TimeSheetsState & TimeSheetsActions>((s
     selectedDate: new Date(),
     isLoading: false,
     error: null,
+    isInitialized: false,
     taskFilter: "regular",
     dayEntriesDialog: {
         isOpen: false,
@@ -44,6 +47,7 @@ export const useTimeSheetsStore = create<TimeSheetsState & TimeSheetsActions>((s
     setSelectedDate: (date) => set({ selectedDate: date }),
     setLoading: (loading) => set({ isLoading: loading }),
     setError: (error) => set({ error }),
+    setIsInitialized: (isInitialized) => set({ isInitialized }),
     setTaskFilter: (filter) => set({ taskFilter: filter }),
 
     openDayEntriesDialog: (date, type) =>

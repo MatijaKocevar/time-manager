@@ -43,6 +43,22 @@ export function calculateExpectedHours(
     return workingDays * hoursPerDay
 }
 
+function getEffectivePeriodEnd(endDate: Date, now: Date): Date {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const periodEnd = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+
+    return today < periodEnd ? today : periodEnd
+}
+
+export function calculateWorkingDaysToDate(
+    startDate: Date,
+    endDate: Date,
+    holidays: Array<{ date: Date }> = [],
+    now: Date = new Date()
+): number {
+    return calculateWorkingDays(startDate, getEffectivePeriodEnd(endDate, now), holidays)
+}
+
 export function calculateExpectedHoursToDate(
     startDate: Date,
     endDate: Date,
@@ -50,13 +66,7 @@ export function calculateExpectedHoursToDate(
     hoursPerDay: number,
     now: Date = new Date()
 ): number {
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const end = new Date(endDate)
-    const periodEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate())
-
-    const effectiveEndDate = today < periodEnd ? today : periodEnd
-
-    return calculateExpectedHours(startDate, effectiveEndDate, holidays, hoursPerDay)
+    return calculateWorkingDaysToDate(startDate, endDate, holidays, now) * hoursPerDay
 }
 
 export function calculateBalance(workedSeconds: number, expectedHours: number): number {
