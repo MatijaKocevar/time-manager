@@ -200,13 +200,19 @@ export function DateTimePicker({
         setMonth(subMonths(month, 1))
     }, [month])
 
-    useEffect(() => {
+    const [prevOpen, setPrevOpen] = useState(open)
+    const [prevInitTimestamp, setPrevInitTimestamp] = useState(initDate.getTime())
+
+    if (open !== prevOpen || initDate.getTime() !== prevInitTimestamp) {
+        setPrevOpen(open)
+        setPrevInitTimestamp(initDate.getTime())
+
         if (open) {
             setDate(initDate)
             setMonth(initDate)
             setMonthYearPicker(false)
         }
-    }, [open, initDate])
+    }
 
     const displayValue = useMemo(() => {
         if (!open && !value) return value

@@ -90,7 +90,7 @@ export function HoursView({
         getCurrentMonth,
     } = useHoursNavigation(initialViewMode, initialSelectedDate)
 
-    const { entries, isLoading, weeklyEntries, monthlyEntries, dateRange, monthRange } =
+    const { entries, isLoading, weeklyEntries, monthlyEntries, dateRange, monthRange, weekRange } =
         useHoursData(
             viewMode,
             currentDate,
@@ -264,6 +264,7 @@ export function HoursView({
                     weeklyEntries={weeklyEntries}
                     monthlyEntries={monthlyEntries}
                     dateRange={monthRange}
+                    weekRange={weekRange}
                     holidays={holidays}
                     initialAttendanceData={initialAttendanceData}
                 />

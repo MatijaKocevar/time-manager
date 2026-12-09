@@ -129,6 +129,7 @@ it disabled otherwise so tools always come from production.
 | `update_task`                   | Update title, description, status or order.                          |
 | `delete_task`                   | Delete a task and its subtasks.                                      |
 | `list_task_lists`               | Lists with ids for `listId` filters/assignment.                      |
+| `get_list_overview`             | List totals: work vs non-billable seconds, task count, dates.        |
 | `create_task_list`              | Create a list (unique name); returns its id.                         |
 | `update_task_list`              | Change a list's name, description, color, icon, order, privacy.      |
 | `delete_task_list`              | Delete a list (not the default); its tasks move to the default list. |
@@ -137,10 +138,12 @@ it disabled otherwise so tools always come from production.
 | `start_timer`                   | Start tracking a task or a category (auto-stops previous).           |
 | `stop_timer`                    | Stop the active (or given) timer.                                    |
 | `list_time_entries`             | Tracked entries for a date range (ids for edit/move/delete).         |
-| `create_time_entry`             | Add a completed entry for a task (start + end time).                 |
-| `update_time_entry`             | Edit start/end times; setting endTime stops a running entry.         |
+| `create_time_entry`             | Add a completed entry for a task, billable or not.                   |
+| `update_time_entry`             | Edit start/end times or the billable flag; endTime stops a timer.    |
 | `delete_time_entry`             | Delete a time entry.                                                 |
 | `move_time_entry`               | Move ("switch") a time entry to another task.                        |
+| `get_billing_preview`           | Preview a billable/non-billable change for a time window.            |
+| `apply_billing_range`           | Mark a time window billable/non-billable (splits partial entries).   |
 | `list_my_requests`              | Own time-off/absence requests with status and details.               |
 | `create_request`                | Create a vacation/sick/WFH/work request (PENDING).                   |
 | `update_request`                | Update a pending request's type, dates, reason or location.          |
@@ -165,6 +168,12 @@ Time-entry timestamps must be ISO 8601 **with a timezone offset** (e.g. `2026-10
 the server may run in UTC, so an offset-free time would be misread. Entry ids come from `get_timesheet`,
 `get_task` or `list_time_entries`. `update_time_entry` on the running entry (endTime `null`) stops it at the
 given time, which fixes a timer that was left running; an ended entry cannot be reopened.
+
+Entries are billable by default. `get_billing_preview` and `apply_billing_range` take a date plus `from`/`to`
+in `HH:mm` (user timezone), optionally scoped to one `taskId`; entries that only partly overlap the window
+are split so only the overlapping part changes. Non-billable work stays on the task and list but is excluded
+from working hours, monthly hours, overtime and timesheet totals. Use `get_list_overview` to see a list's
+billable/non-billable split.
 
 Request tools follow the app's rules: owners handle their own pending requests, admins process requests in
 submission order (FIFO). Admin tools are registered for every token but return `Admin access required` for

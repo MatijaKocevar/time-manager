@@ -57,8 +57,13 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
         0
     )
 
-    const overtimeUseSeconds = initialData
-        .filter((entry) => entry.type === "OVERTIME_USE")
+    const now = new Date()
+    const absenceSeconds = initialData
+        .filter(
+            (entry) =>
+                (entry.type === "VACATION" || entry.type === "SICK_LEAVE") &&
+                new Date(entry.startTime) <= now
+        )
         .reduce((sum, entry) => sum + (entry.duration ?? 0), 0)
 
     const expectedHours =
@@ -73,7 +78,7 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
 
     const balance =
         taskFilter === "regular"
-            ? calculateBalance(totalSeconds - overtimeUseSeconds, expectedHours)
+            ? calculateBalance(totalSeconds + absenceSeconds, expectedHours)
             : 0
 
     return (

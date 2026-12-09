@@ -39,16 +39,20 @@ export function registerTimeEntryTools(server: McpServer) {
             title: "List time entries",
             description:
                 "List the authenticated user's time entries for a date range (inclusive), with the entry ids needed by " +
-                "update_time_entry, delete_time_entry and move_time_entry. Optionally filter by taskId or hour type. " +
-                "Dates use YYYY-MM-DD and UTC day boundaries, like get_timesheet.",
+                "update_time_entry, delete_time_entry and move_time_entry. Optionally filter by taskId, hour type or " +
+                "billable flag. Dates use YYYY-MM-DD and UTC day boundaries, like get_timesheet.",
             inputSchema: z.object({
                 startDate: dateSchema.describe("Start date (YYYY-MM-DD)"),
                 endDate: dateSchema.describe("End date (YYYY-MM-DD)"),
                 taskId: z.string().optional().describe("Only entries of this task"),
                 type: hourTypeSchema.optional().describe("Only entries of this hour type"),
+                isBillable: z
+                    .boolean()
+                    .optional()
+                    .describe("Filter by billable (true) or non-billable (false) entries"),
             }),
         },
-        async ({ startDate, endDate, taskId, type }, ctx) =>
+        async ({ startDate, endDate, taskId, type, isBillable }, ctx) =>
             runTool(ctx, async () => {
                 const range = {
                     startDate: `${startDate}T00:00:00.000Z`,
@@ -65,6 +69,7 @@ export function registerTimeEntryTools(server: McpServer) {
                 const entries = allResult.data
                     .filter((entry) => !taskId || entry.taskId === taskId)
                     .filter((entry) => !type || entry.type === type)
+                    .filter((entry) => isBillable === undefined || entry.isBillable === isBillable)
                     .sort((a, b) => a.startTime.getTime() - b.startTime.getTime())
 
                 return jsonResult(
@@ -76,6 +81,7 @@ export function registerTimeEntryTools(server: McpServer) {
                         endTime: entry.endTime,
                         durationSeconds: entry.duration,
                         type: entry.type,
+                        isBillable: entry.isBillable,
                         isActive: entry.endTime === null,
                     }))
                 )
@@ -88,19 +94,23 @@ export function registerTimeEntryTools(server: McpServer) {
             title: "Create time entry",
             description:
                 "Add a completed time entry to a task (start and end time in the past). To start an open timer instead, " +
-                "use start_timer. Timestamps must be ISO 8601 with a timezone offset.",
+                "use start_timer. Entries are billable by default; pass isBillable false for non-billable work, which " +
+                "counts toward the task and list but not toward working hours. Timestamps must be ISO 8601 with a " +
+                "timezone offset.",
             inputSchema: z.object({
                 taskId: z.string().describe("Task id to track"),
                 startTime: isoDateTimeSchema.describe("Entry start"),
                 endTime: isoDateTimeSchema.describe("Entry end"),
+                isBillable: z.boolean().optional().describe("Billable flag (default true)"),
             }),
         },
-        async ({ taskId, startTime, endTime }, ctx) =>
+        async ({ taskId, startTime, endTime, isBillable }, ctx) =>
             runTool(ctx, async () => {
                 const result = await createTaskTimeEntry({
                     taskId,
                     startTime: new Date(startTime),
                     endTime: new Date(endTime),
+                    isBillable,
                 })
 
                 if (result.error) {
@@ -116,21 +126,26 @@ export function registerTimeEntryTools(server: McpServer) {
         {
             title: "Update time entry",
             description:
-                "Update a time entry's start and/or end time. Setting endTime on a running entry stops it at that time, " +
-                "which fixes a timer that was left running. Times must be in the past and start must be before end. " +
-                "An ended entry cannot be reopened. Timestamps must be ISO 8601 with a timezone offset.",
+                "Update a time entry's start and/or end time or its billable flag. Setting endTime on a running entry " +
+                "stops it at that time, which fixes a timer that was left running. Times must be in the past and start " +
+                "must be before end. An ended entry cannot be reopened. Non-billable work counts toward the task and " +
+                "list but not toward working hours. Timestamps must be ISO 8601 with a timezone offset.",
             inputSchema: z.object({
                 id: z.string().describe("Time entry id"),
                 startTime: isoDateTimeSchema.optional().describe("New start time"),
                 endTime: isoDateTimeSchema
                     .optional()
                     .describe("New end time; omit to keep the current one"),
+                isBillable: z
+                    .boolean()
+                    .optional()
+                    .describe("New billable flag; omit to keep the current one"),
             }),
         },
-        async ({ id, startTime, endTime }, ctx) =>
+        async ({ id, startTime, endTime, isBillable }, ctx) =>
             runTool(ctx, async (identity) => {
-                if (startTime === undefined && endTime === undefined) {
-                    return errorResult("Provide startTime and/or endTime")
+                if (startTime === undefined && endTime === undefined && isBillable === undefined) {
+                    return errorResult("Provide startTime, endTime and/or isBillable")
                 }
 
                 const existing = await prisma.taskTimeEntry.findUnique({
@@ -147,6 +162,7 @@ export function registerTimeEntryTools(server: McpServer) {
                     startTime: startTime ? new Date(startTime) : existing.startTime,
                     endTime:
                         endTime !== undefined ? new Date(endTime) : (existing.endTime ?? undefined),
+                    isBillable,
                 })
 
                 if (result.error) {

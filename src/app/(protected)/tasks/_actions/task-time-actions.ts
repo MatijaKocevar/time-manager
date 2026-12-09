@@ -152,7 +152,7 @@ export async function updateTaskTimeEntry(input: UpdateTaskTimeEntryInput) {
             return { error: validation.error }
         }
 
-        const { id, startTime, endTime } = validation.data
+        const { id, startTime, endTime, isBillable } = validation.data
 
         const existing = await prisma.taskTimeEntry.findUnique({
             where: { id },
@@ -188,6 +188,7 @@ export async function updateTaskTimeEntry(input: UpdateTaskTimeEntryInput) {
                     startTime,
                     endTime: endTime !== undefined ? endTime : existing.endTime,
                     duration,
+                    ...(isBillable !== undefined ? { isBillable } : {}),
                 },
             })
         })
@@ -263,7 +264,7 @@ export async function createTaskTimeEntry(input: CreateTaskTimeEntryInput) {
             return { error: validation.error }
         }
 
-        const { taskId, startTime, endTime } = validation.data
+        const { taskId, startTime, endTime, isBillable } = validation.data
 
         const task = await prisma.task.findUnique({
             where: { id: taskId },
@@ -295,6 +296,7 @@ export async function createTaskTimeEntry(input: CreateTaskTimeEntryInput) {
                     startTime,
                     endTime,
                     duration,
+                    ...(isBillable !== undefined ? { isBillable } : {}),
                 },
             })
         )

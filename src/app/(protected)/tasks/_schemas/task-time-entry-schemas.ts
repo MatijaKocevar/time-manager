@@ -38,6 +38,7 @@ export const UpdateTaskTimeEntrySchema = z.object({
     id: z.string(),
     startTime: z.date(),
     endTime: z.date().nullable().optional(),
+    isBillable: z.boolean().optional(),
 })
 
 export const DeleteTaskTimeEntrySchema = z.object({
@@ -48,6 +49,7 @@ export const CreateTaskTimeEntrySchema = z.object({
     taskId: z.string(),
     startTime: z.date(),
     endTime: z.date(),
+    isBillable: z.boolean().optional(),
 })
 
 export type TaskTimeEntryDisplay = z.infer<typeof TaskTimeEntryDisplaySchema>

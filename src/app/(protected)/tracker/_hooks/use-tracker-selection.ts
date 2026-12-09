@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import type { HourType } from "@/../../prisma/generated/client"
 import { useTrackerStore } from "../_stores/tracker-store"
 import { saveTrackerPreferences, getSystemTaskByType } from "../_actions/tracker-actions"
@@ -17,9 +17,8 @@ export function useTrackerSelection({
     initialSelectedTaskId,
     activeTimerData,
 }: UseTrackerSelectionProps) {
-    const [selectedType, setSelectedTypeLocal] = useState(initialSelectedType)
-    const [selectedTaskId, setSelectedTaskIdLocal] = useState(initialSelectedTaskId)
-
+    const selectedType = useTrackerStore((state) => state.selectedType)
+    const selectedTaskId = useTrackerStore((state) => state.selectedTaskId)
     const setSelectedTypeStore = useTrackerStore((state) => state.setSelectedType)
     const setSelectedTaskIdStore = useTrackerStore((state) => state.setSelectedTaskId)
 
@@ -33,13 +32,9 @@ export function useTrackerSelection({
 
     useEffect(() => {
         if (activeTimerData) {
-            setSelectedTypeLocal(activeTimerData.type)
-            setSelectedTaskIdLocal(activeTimerData.taskId)
             setSelectedTypeStore(activeTimerData.type)
             setSelectedTaskIdStore(activeTimerData.taskId)
         } else if (isFirstMount.current) {
-            setSelectedTypeLocal(initialSelectedType)
-            setSelectedTaskIdLocal(initialSelectedTaskId)
             setSelectedTypeStore(initialSelectedType)
             setSelectedTaskIdStore(initialSelectedTaskId)
         }
@@ -55,7 +50,6 @@ export function useTrackerSelection({
 
     const handleTypeChange = async (type: string) => {
         const newType = type as HourType
-        setSelectedTypeLocal(newType)
         setSelectedTypeStore(newType)
 
         // For BREAK, PRIVATE and OVERTIME_USE, fetch the system task ID
@@ -64,12 +58,10 @@ export function useTrackerSelection({
 
             const systemTask = await getSystemTaskByType(newType)
             const taskId = systemTask?.id ?? null
-            setSelectedTaskIdLocal(taskId)
             setSelectedTaskIdStore(taskId)
             saveTrackerPreferences(newType, taskId)
         } else {
             const restoredTaskId = lastWorkTaskRef.current
-            setSelectedTaskIdLocal(restoredTaskId)
             setSelectedTaskIdStore(restoredTaskId)
             saveTrackerPreferences(newType, restoredTaskId)
         }
@@ -77,7 +69,6 @@ export function useTrackerSelection({
 
     const handleTaskChange = (taskId: string) => {
         lastWorkTaskRef.current = taskId
-        setSelectedTaskIdLocal(taskId)
         setSelectedTaskIdStore(taskId)
         saveTrackerPreferences(selectedType, taskId)
     }

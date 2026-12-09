@@ -83,6 +83,8 @@ export function TimeSheetsClient({
     const storeViewMode = useTimeSheetsStore((state) => state.viewMode)
     const storeSelectedDate = useTimeSheetsStore((state) => state.selectedDate)
     const storeTaskFilter = useTimeSheetsStore((state) => state.taskFilter)
+    const isInitialized = useTimeSheetsStore((state) => state.isInitialized)
+    const setIsInitialized = useTimeSheetsStore((state) => state.setIsInitialized)
     const setViewMode = useTimeSheetsStore((state) => state.setViewMode)
     const setSelectedDate = useTimeSheetsStore((state) => state.setSelectedDate)
     const setTaskFilter = useTimeSheetsStore((state) => state.setTaskFilter)
@@ -90,7 +92,6 @@ export function TimeSheetsClient({
     const goToNextPeriod = useTimeSheetsStore((state) => state.goToNextPeriod)
     const goToToday = useTimeSheetsStore((state) => state.goToToday)
 
-    const [isInitialized, setIsInitialized] = useState(false)
     const [currentTime, setCurrentTime] = useState(new Date())
     const [isExportDialogOpen, setIsExportDialogOpen] = useState(false)
     const [isBillingOpen, setIsBillingOpen] = useState(false)
@@ -157,8 +158,12 @@ export function TimeSheetsClient({
         0
     )
 
-    const overtimeUseSeconds = data
-        .filter((entry) => entry.type === "OVERTIME_USE")
+    const absenceSeconds = data
+        .filter(
+            (entry) =>
+                (entry.type === "VACATION" || entry.type === "SICK_LEAVE") &&
+                new Date(entry.startTime) <= currentTime
+        )
         .reduce((sum, entry) => sum + (entry.duration ?? 0), 0)
 
     const hasActiveTimer = useMemo(() => data.some((entry) => entry.endTime === null), [data])
@@ -175,8 +180,8 @@ export function TimeSheetsClient({
 
     const balance = useMemo(() => {
         if (!hasActiveTimer) return initialBalance
-        return calculateBalance(totalSeconds - overtimeUseSeconds, expectedHours)
-    }, [hasActiveTimer, initialBalance, totalSeconds, overtimeUseSeconds, expectedHours])
+        return calculateBalance(totalSeconds + absenceSeconds, expectedHours)
+    }, [hasActiveTimer, initialBalance, totalSeconds, absenceSeconds, expectedHours])
 
     const handleExport = async (format: ExportFormat, months: string[]) => {
         if (!months || months.length === 0) {

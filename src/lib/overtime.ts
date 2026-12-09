@@ -49,9 +49,15 @@ export async function calculateOvertimeFund(userId: string, year: number): Promi
     const timeZone = user?.timeZone || APP_TIMEZONE
 
     const nowInZone = toZonedTime(new Date(), timeZone)
+    const currentYear = nowInZone.getFullYear()
+
+    if (year > currentYear) {
+        return 0
+    }
+
     const startOfYear = new Date(Date.UTC(year, 0, 1))
     const endDate =
-        year === nowInZone.getFullYear()
+        year === currentYear
             ? new Date(
                   Date.UTC(
                       nowInZone.getFullYear(),
@@ -70,16 +76,17 @@ export async function calculateOvertimeFund(userId: string, year: number): Promi
     })
 
     let balance = 0
-    const currentMonth = year === nowInZone.getFullYear() ? nowInZone.getMonth() : 11
+    const currentMonth = year === currentYear ? nowInZone.getMonth() : 11
 
     for (let month = 0; month <= currentMonth; month++) {
         const monthStart = new Date(Date.UTC(year, month, 1))
         const monthEnd = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999))
+        const monthQueryEnd = monthEnd > endDate ? endDate : monthEnd
 
         const monthSummaries = await prisma.dailyHourSummary.findMany({
             where: {
                 userId,
-                date: { gte: monthStart, lte: monthEnd },
+                date: { gte: monthStart, lte: monthQueryEnd },
             },
         })
 

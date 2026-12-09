@@ -19,10 +19,12 @@ export function DebouncedInput({
     ...props
 }: DebouncedInputProps) {
     const [value, setValue] = useState(initialValue)
+    const [prevInitialValue, setPrevInitialValue] = useState(initialValue)
 
-    useEffect(() => {
+    if (initialValue !== prevInitialValue) {
+        setPrevInitialValue(initialValue)
         setValue(initialValue)
-    }, [initialValue])
+    }
 
     useEffect(() => {
         const timeout = setTimeout(() => {

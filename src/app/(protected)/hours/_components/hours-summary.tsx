@@ -1,6 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 import { useQuery } from "@tanstack/react-query"
 import { Card, CardContent } from "@/components/ui/card"
@@ -15,9 +14,10 @@ import {
 import { VIEW_MODE_VALUES } from "../_schemas/hour-filter-schemas"
 import { getHourTypeTranslationKey } from "../_utils/translation-helpers"
 import { formatHoursMinutes } from "../_utils/time-helpers"
-import { calculateWorkingDaysSync } from "../_utils/calculation-helpers"
+import { formatDateKey } from "../_utils/date-helpers"
 import {
     calculateExpectedHoursToDate,
+    calculateWorkingDaysToDate,
     formatBalance as formatBalanceLib,
 } from "@/lib/balance-helpers"
 import { countsTowardWorkHours } from "@/lib/hour-types"
@@ -30,6 +30,7 @@ interface HoursSummaryProps {
     weeklyEntries: HourEntryDisplay[]
     monthlyEntries: HourEntryDisplay[]
     dateRange?: { start: Date; end: Date }
+    weekRange?: { start: Date; end: Date }
     holidays?: Array<{ date: Date }>
     initialAttendanceData?: { officeCount: number; remoteCount: number }
     userData?: { workHoursPerDay: number }
@@ -41,6 +42,7 @@ export function HoursSummary({
     monthlyEntries,
     viewMode,
     dateRange,
+    weekRange,
     holidays = [],
     initialAttendanceData,
     userData: userDataProp,
@@ -60,67 +62,60 @@ export function HoursSummary({
 
     const hoursPerDay = userDataProp?.workHoursPerDay || userData?.workHoursPerDay || 8
 
-    const weeklyGrandTotal = weeklyEntries
+    const todayKey = formatDateKey(new Date())
+    const weeklyEntriesToDate = weeklyEntries.filter(
+        (entry) => formatDateKey(entry.date) <= todayKey
+    )
+    const monthlyEntriesToDate = monthlyEntries.filter(
+        (entry) => formatDateKey(entry.date) <= todayKey
+    )
+
+    const weeklyGrandTotal = weeklyEntriesToDate
         .filter(
             (entry) => entry.taskId === TASK_ID_VALUES.TOTAL && countsTowardWorkHours(entry.type)
         )
         .reduce((sum, entry) => sum + entry.hours, 0)
 
-    const monthlyGrandTotal = monthlyEntries
+    const monthlyGrandTotal = monthlyEntriesToDate
         .filter(
             (entry) => entry.taskId === TASK_ID_VALUES.TOTAL && countsTowardWorkHours(entry.type)
         )
         .reduce((sum, entry) => sum + entry.hours, 0)
 
-    const weeklyOvertimeUsed = weeklyEntries
-        .filter(
-            (entry) =>
-                entry.taskId === TASK_ID_VALUES.TOTAL &&
-                entry.type === HOUR_TYPE_VALUES.OVERTIME_USE
-        )
-        .reduce((sum, entry) => sum + entry.hours, 0)
-
-    const monthlyOvertimeUsed = monthlyEntries
-        .filter(
-            (entry) =>
-                entry.taskId === TASK_ID_VALUES.TOTAL &&
-                entry.type === HOUR_TYPE_VALUES.OVERTIME_USE
-        )
-        .reduce((sum, entry) => sum + entry.hours, 0)
+    const balanceRange = viewMode === VIEW_MODE_VALUES.WEEKLY ? (weekRange ?? dateRange) : dateRange
 
     let expectedHours = 0
     let overtime = 0
     let workingDays = 0
 
-    const actualDaysWorked = useMemo(() => {
-        const uniqueDates = new Set<string>()
-        monthlyEntries
-            .filter((entry) => entry.taskId === TASK_ID_VALUES.TOTAL && entry.hours > 0)
-            .forEach((entry) => {
-                const dateKey = entry.date.toISOString().split("T")[0]
-                uniqueDates.add(dateKey)
-            })
-        return uniqueDates.size
-    }, [monthlyEntries])
+    const actualDaysWorked = new Set(
+        monthlyEntriesToDate
+            .filter(
+                (entry) =>
+                    entry.taskId === TASK_ID_VALUES.TOTAL &&
+                    entry.hours > 0 &&
+                    (entry.type === HOUR_TYPE_VALUES.WORK ||
+                        entry.type === HOUR_TYPE_VALUES.WORK_FROM_HOME)
+            )
+            .map((entry) => formatDateKey(entry.date))
+    ).size
 
-    if (dateRange) {
-        workingDays = calculateWorkingDaysSync(dateRange.start, dateRange.end, holidays)
-        const expectedForPeriod = calculateExpectedHoursToDate(
-            dateRange.start,
-            dateRange.end,
+    if (balanceRange) {
+        workingDays = calculateWorkingDaysToDate(balanceRange.start, balanceRange.end, holidays)
+        expectedHours = calculateExpectedHoursToDate(
+            balanceRange.start,
+            balanceRange.end,
             holidays,
             hoursPerDay
         )
-        expectedHours = expectedForPeriod
-
-        if (viewMode === VIEW_MODE_VALUES.WEEKLY) {
-            overtime = weeklyGrandTotal - expectedHours - weeklyOvertimeUsed
-        } else {
-            overtime = monthlyGrandTotal - expectedHours - monthlyOvertimeUsed
-        }
+        overtime =
+            (viewMode === VIEW_MODE_VALUES.WEEKLY ? weeklyGrandTotal : monthlyGrandTotal) -
+            expectedHours
     }
 
-    const weeklyTypeTotals = weeklyEntries.filter((entry) => entry.taskId === TASK_ID_VALUES.TOTAL)
+    const weeklyTypeTotals = weeklyEntriesToDate.filter(
+        (entry) => entry.taskId === TASK_ID_VALUES.TOTAL
+    )
     const weeklyHoursByType = HOUR_TYPES.reduce<Record<string, number>>((acc, hourType) => {
         acc[hourType.value] = weeklyTypeTotals
             .filter((entry) => entry.type === hourType.value)
@@ -128,7 +123,7 @@ export function HoursSummary({
         return acc
     }, {})
 
-    const monthlyTypeTotals = monthlyEntries.filter(
+    const monthlyTypeTotals = monthlyEntriesToDate.filter(
         (entry) => entry.taskId === TASK_ID_VALUES.TOTAL
     )
     const monthlyHoursByType = HOUR_TYPES.reduce<Record<string, number>>((acc, hourType) => {
@@ -139,7 +134,7 @@ export function HoursSummary({
     }, {})
 
     const showWeekly = viewMode === VIEW_MODE_VALUES.WEEKLY
-    const showBalance = dateRange && workingDays > 0
+    const showBalance = Boolean(balanceRange) && workingDays > 0
 
     return (
         <Card id="hours-summary">

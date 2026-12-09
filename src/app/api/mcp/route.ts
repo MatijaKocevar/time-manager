@@ -14,7 +14,10 @@ const handler = createMcpHandler(registerTools, {
         "as subtasks and have status TODO, IN_PROGRESS, DONE, ON_HOLD or CANCELED. Tracking a task creates " +
         "a time entry; multiple timers can run at once and each one stops on its own. " +
         "Entries have an hour type: WORK, WORK_FROM_HOME, BREAK, PRIVATE, VACATION, SICK_LEAVE or OVERTIME_USE, " +
-        "and a billable flag. Non-billable work counts toward the task and list but not toward working hours. " +
+        "and a billable flag. Non-billable work counts toward the task and list but not toward working hours; monthly " +
+        "hours, overtime and timesheet totals exclude it. Billability can be set per entry or for a time window on a " +
+        "date with get_billing_preview and apply_billing_range; get_list_overview splits a list's work and " +
+        "non-billable time. " +
         "System tasks (break, private, overtime use, general work) are auto-created and cannot be deleted. " +
         "Timestamps are ISO 8601, durations are in seconds, dates use YYYY-MM-DD and months YYYY-MM. " +
         "Monthly hours include per-day totals by type, working days (weekends and holidays excluded), " +
