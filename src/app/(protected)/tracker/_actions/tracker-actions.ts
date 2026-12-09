@@ -3,6 +3,7 @@
 import { requireAuth } from "@/lib/auth-helpers"
 import { getDayBoundsInTimeZone, APP_TIMEZONE } from "@/lib/utils"
 import { prisma } from "@/lib/prisma"
+import { resolveActiveRequestHourType, unionSeconds } from "@/lib/request-hour-type"
 import type { HourType } from "@/../../prisma/generated/client"
 import type { TaskDisplay } from "@/app/(protected)/tasks/_schemas/task-schemas"
 import { TASK_STATUS } from "@/app/(protected)/tasks/_constants/task-statuses"
@@ -219,6 +220,16 @@ export async function getTaskTimeEntryCount(taskId?: string) {
     }
 }
 
+export async function getTodayApprovedRequestType(): Promise<HourType | null> {
+    try {
+        const session = await requireAuth()
+
+        return await resolveActiveRequestHourType(prisma, session.user.id)
+    } catch {
+        return null
+    }
+}
+
 export async function getTodayTimeSummary() {
     try {
         const session = await requireAuth()
@@ -232,55 +243,77 @@ export async function getTodayTimeSummary() {
             user?.timeZone || APP_TIMEZONE
         )
 
-        const entries = await prisma.taskTimeEntry.findMany({
-            where: {
-                userId: session.user.id,
-                startTime: {
-                    gte: today,
-                    lt: tomorrow,
+        const [entries, activeTimers] = await Promise.all([
+            prisma.taskTimeEntry.findMany({
+                where: {
+                    userId: session.user.id,
+                    startTime: {
+                        gte: today,
+                        lt: tomorrow,
+                    },
+                    endTime: { not: null },
                 },
-            },
-        })
+                select: {
+                    id: true,
+                    type: true,
+                    startTime: true,
+                    endTime: true,
+                },
+            }),
+            prisma.taskTimeEntry.findMany({
+                where: {
+                    userId: session.user.id,
+                    endTime: null,
+                },
+                select: {
+                    id: true,
+                    type: true,
+                    taskId: true,
+                    startTime: true,
+                },
+                orderBy: { startTime: "asc" },
+            }),
+        ])
 
-        const activeTimer = await prisma.taskTimeEntry.findFirst({
-            where: {
-                userId: session.user.id,
-                endTime: null,
-            },
-            include: {
-                task: true,
-            },
-        })
-
-        const totals = entries.reduce(
-            (acc, entry) => {
-                if (
-                    entry.type === "WORK" ||
-                    entry.type === "BREAK" ||
-                    entry.type === "PRIVATE" ||
-                    entry.type === "OVERTIME_USE" ||
-                    entry.type === "OFF_HOURS"
-                ) {
-                    const durationHours = entry.duration ? entry.duration / 3600 : 0
-                    acc[entry.type] += durationHours
-                }
-                return acc
-            },
-            { WORK: 0, BREAK: 0, PRIVATE: 0, OVERTIME_USE: 0, OFF_HOURS: 0 } as Record<
-                "WORK" | "BREAK" | "PRIVATE" | "OVERTIME_USE" | "OFF_HOURS",
-                number
-            >
+        const intervals = entries.flatMap((entry) =>
+            entry.endTime
+                ? [
+                      {
+                          type: entry.type,
+                          startTime: entry.startTime,
+                          endTime: entry.endTime,
+                      },
+                  ]
+                : []
         )
+
+        const totals: Record<"WORK" | "BREAK" | "PRIVATE" | "OVERTIME_USE", number> = {
+            WORK: 0,
+            BREAK: 0,
+            PRIVATE: 0,
+            OVERTIME_USE: 0,
+        }
+
+        for (const type of ["WORK", "BREAK", "PRIVATE", "OVERTIME_USE"] as const) {
+            const matching = intervals.filter((interval) =>
+                type === "WORK"
+                    ? interval.type === "WORK" || interval.type === "WORK_FROM_HOME"
+                    : interval.type === type
+            )
+
+            totals[type] =
+                unionSeconds(
+                    matching.map((interval) => ({
+                        start: interval.startTime,
+                        end: interval.endTime,
+                    }))
+                ) / 3600
+        }
 
         return {
             totals,
-            activeTimer: activeTimer
-                ? {
-                      id: activeTimer.id,
-                      startTime: activeTimer.startTime,
-                      type: activeTimer.type as HourType,
-                  }
-                : null,
+            intervals,
+            activeTimers,
         }
     } catch (error) {
         if (error instanceof Error) {

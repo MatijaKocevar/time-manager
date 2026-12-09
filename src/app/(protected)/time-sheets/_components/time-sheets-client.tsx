@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronLeft, ChevronRight, Download, MoreVertical } from "lucide-react"
+import { BadgeDollarSign, ChevronLeft, ChevronRight, Download, MoreVertical } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     DropdownMenu,
@@ -15,14 +15,16 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useTimeSheetsStore } from "../_stores/time-sheets-store"
-import { useTasksStore } from "@/app/(protected)/tasks/_stores/tasks-store"
 import { getDateRangeForView, type ViewMode } from "../_utils/date-helpers"
 import { aggregateTimeEntriesByTaskAndDate } from "../_utils/aggregation-helpers"
 import { exportTimeSheetData } from "../_actions/export-actions"
 import { ExportDialog, type ExportFormat } from "@/features/export"
+import { BillingRangeDialog } from "@/app/(protected)/hours/_components/billing-range-dialog"
+import { formatDateKey } from "@/lib/date-utils"
 import { TimeSheetsTable } from "./time-sheets-table"
 import type { TimeEntryDisplay, TimeSheetTaskFilter } from "../_schemas/time-sheet-schemas"
 import { useTranslations } from "next-intl"
+import { useActiveTimer } from "@/app/(protected)/shared/_hooks/use-active-timer"
 import { useTimeSheetsSSE } from "../_hooks/use-time-sheets-sse"
 import { useTimeSheetsPusher } from "../_hooks/use-time-sheets-pusher"
 import { formatHoursMinutes as formatHoursMinutesFromHours } from "@/app/(protected)/hours/_utils/time-helpers"
@@ -47,11 +49,10 @@ interface TimeSheetsClientProps {
         week: string
         month: string
         viewLabel: string
-        filterWork: string
-        filterPrivate: string
-        filterOffHours: string
-        filterAll: string
+        filterRegular: string
+        filterPersonal: string
         filterLabel: string
+        billingRange: string
         task: string
         total: string
         dailyTotal: string
@@ -77,6 +78,7 @@ export function TimeSheetsClient({
     const tCommon = useTranslations("common")
     useTimeSheetsSSE()
     useTimeSheetsPusher()
+    useActiveTimer()
     const router = useRouter()
     const storeViewMode = useTimeSheetsStore((state) => state.viewMode)
     const storeSelectedDate = useTimeSheetsStore((state) => state.selectedDate)
@@ -88,13 +90,10 @@ export function TimeSheetsClient({
     const goToNextPeriod = useTimeSheetsStore((state) => state.goToNextPeriod)
     const goToToday = useTimeSheetsStore((state) => state.goToToday)
 
-    const activeTimer = useTasksStore((state) => state.activeTimer)
-    const setActiveTimer = useTasksStore((state) => state.setActiveTimer)
-    const clearActiveTimer = useTasksStore((state) => state.clearActiveTimer)
-
     const [isInitialized, setIsInitialized] = useState(false)
     const [currentTime, setCurrentTime] = useState(new Date())
     const [isExportDialogOpen, setIsExportDialogOpen] = useState(false)
+    const [isBillingOpen, setIsBillingOpen] = useState(false)
 
     useEffect(() => {
         setViewMode(initialViewMode)
@@ -112,7 +111,7 @@ export function TimeSheetsClient({
         const params = new URLSearchParams()
         params.set("mode", viewMode)
         params.set("date", selectedDate.toISOString().split("T")[0])
-        if (taskFilter !== "all") {
+        if (taskFilter !== "regular") {
             params.set("filter", taskFilter)
         }
 
@@ -140,25 +139,6 @@ export function TimeSheetsClient({
 
         return () => clearInterval(interval)
     }, [data])
-
-    useEffect(() => {
-        const activeEntry = data.find((entry) => entry.endTime === null)
-
-        if (activeEntry) {
-            const entryStartTime = new Date(activeEntry.startTime)
-            if (
-                !activeTimer ||
-                activeTimer.taskId !== activeEntry.taskId ||
-                activeTimer.entryId !== activeEntry.id ||
-                activeTimer.startTime.getTime() !== entryStartTime.getTime()
-            ) {
-                clearActiveTimer()
-                setActiveTimer(activeEntry.taskId, activeEntry.id, entryStartTime)
-            }
-        } else if (activeTimer) {
-            clearActiveTimer()
-        }
-    }, [data, activeTimer, setActiveTimer, clearActiveTimer])
 
     const aggregatedData = useMemo(
         () =>
@@ -244,7 +224,7 @@ export function TimeSheetsClient({
                             <span className="font-semibold">
                                 {formatHoursMinutesLib(totalSeconds)}
                             </span>
-                            {taskFilter === "work" && (
+                            {taskFilter === "regular" && (
                                 <>
                                     <span className="text-muted-foreground max-sm:hidden"> | </span>
                                     <span className={`font-semibold ${getBalanceColor(balance)}`}>
@@ -265,17 +245,11 @@ export function TimeSheetsClient({
                                     value={taskFilter}
                                     onValueChange={(v) => setTaskFilter(v as TimeSheetTaskFilter)}
                                 >
-                                    <DropdownMenuRadioItem value="all">
-                                        {translations.filterAll}
+                                    <DropdownMenuRadioItem value="regular">
+                                        {translations.filterRegular}
                                     </DropdownMenuRadioItem>
-                                    <DropdownMenuRadioItem value="work">
-                                        {translations.filterWork}
-                                    </DropdownMenuRadioItem>
-                                    <DropdownMenuRadioItem value="private">
-                                        {translations.filterPrivate}
-                                    </DropdownMenuRadioItem>
-                                    <DropdownMenuRadioItem value="offhours">
-                                        {translations.filterOffHours}
+                                    <DropdownMenuRadioItem value="personal">
+                                        {translations.filterPersonal}
                                     </DropdownMenuRadioItem>
                                 </DropdownMenuRadioGroup>
                                 <DropdownMenuSeparator />
@@ -291,7 +265,12 @@ export function TimeSheetsClient({
                                         {translations.month}
                                     </DropdownMenuRadioItem>
                                 </DropdownMenuRadioGroup>
-                                {taskFilter === "work" && (
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => setIsBillingOpen(true)}>
+                                    <BadgeDollarSign className="h-4 w-4 mr-2" />
+                                    {translations.billingRange}
+                                </DropdownMenuItem>
+                                {taskFilter === "regular" && (
                                     <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
@@ -335,6 +314,19 @@ export function TimeSheetsClient({
                 onExport={handleExport}
                 filenamePrefix="timesheets"
             />
+
+            {isBillingOpen && (
+                <BillingRangeDialog
+                    open
+                    initialDate={formatDateKey(selectedDate)}
+                    onApplied={() => router.refresh()}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setIsBillingOpen(false)
+                        }
+                    }}
+                />
+            )}
         </div>
     )
 }

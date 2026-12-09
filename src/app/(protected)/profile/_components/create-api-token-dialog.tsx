@@ -41,7 +41,6 @@ interface CreateApiTokenDialogProps {
 const NONE_VALUE = "none"
 
 const HOUR_TYPE_OPTIONS = [
-    { value: "OFF_HOURS", labelKey: "offHours" },
     { value: "WORK", labelKey: "work" },
     { value: "WORK_FROM_HOME", labelKey: "workFromHome" },
     { value: "BREAK", labelKey: "break" },

@@ -31,8 +31,8 @@ export function useTimeEntriesDialog() {
     const timeEntriesDialog = useTaskDialogStore((state) => state.timeEntriesDialog)
     const closeTimeEntriesDialog = useTaskDialogStore((state) => state.closeTimeEntriesDialog)
     const setActiveTimer = useTasksStore((state) => state.setActiveTimer)
-    const clearActiveTimer = useTasksStore((state) => state.clearActiveTimer)
-    const activeTimer = useTasksStore((state) => state.activeTimer)
+    const removeActiveTimer = useTasksStore((state) => state.removeActiveTimer)
+    const activeTimers = useTasksStore((state) => state.activeTimers)
     const [currentTime, setCurrentTime] = useState(new Date())
     const [editedEntries, setEditedEntries] = useState<Map<string, EditedEntry>>(new Map())
     const [isSaving, setIsSaving] = useState(false)
@@ -183,8 +183,8 @@ export function useTimeEntriesDialog() {
 
     const stopMutation = useMutation({
         mutationFn: stopTimer,
-        onSuccess: () => {
-            clearActiveTimer()
+        onSuccess: (_data, variables) => {
+            removeActiveTimer(variables.id)
             queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
             queryClient.invalidateQueries({ queryKey: taskKeys.all })
             queryClient.invalidateQueries({ queryKey: hourKeys.all })
@@ -222,7 +222,7 @@ export function useTimeEntriesDialog() {
     return {
         timeEntriesDialog,
         closeTimeEntriesDialog,
-        activeTimer,
+        activeTimers,
         currentTime,
         entries,
         totalCount,

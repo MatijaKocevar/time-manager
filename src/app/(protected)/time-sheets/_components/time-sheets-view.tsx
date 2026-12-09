@@ -20,6 +20,7 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
     const t = await getTranslations("timeSheets")
     const tSummary = await getTranslations("hours.summary")
     const tDialog = await getTranslations("timeSheets.dayEntriesDialog")
+    const tHoursActions = await getTranslations("hours.actions")
     const tTutorial = await getTranslations("tutorial")
     const tTimeSheetsToure = await getTranslations("tutorial.timeSheets")
 
@@ -29,7 +30,7 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
         searchParams.filter ?? ""
     )
         ? (searchParams.filter as TimeSheetTaskFilter)
-        : "all"
+        : "regular"
 
     const dateRange = getDateRangeForView(selectedDate, viewMode)
     const [result, currentUser, tutorialsSeen] = await Promise.all([
@@ -61,7 +62,7 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
         .reduce((sum, entry) => sum + (entry.duration ?? 0), 0)
 
     const expectedHours =
-        taskFilter === "work"
+        taskFilter === "regular"
             ? calculateExpectedHoursToDate(
                   dateRange.startDate,
                   dateRange.endDate,
@@ -71,7 +72,7 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
             : 0
 
     const balance =
-        taskFilter === "work"
+        taskFilter === "regular"
             ? calculateBalance(totalSeconds - overtimeUseSeconds, expectedHours)
             : 0
 
@@ -123,11 +124,10 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
                     week: t("viewMode.week"),
                     month: t("viewMode.month"),
                     viewLabel: t("viewMode.label"),
-                    filterWork: t("taskFilter.work"),
-                    filterPrivate: t("taskFilter.private"),
-                    filterOffHours: t("taskFilter.offHours"),
-                    filterAll: t("taskFilter.all"),
+                    filterRegular: t("taskFilter.regular"),
+                    filterPersonal: t("taskFilter.personal"),
                     filterLabel: t("taskFilter.label"),
+                    billingRange: tHoursActions("billingRange"),
                     task: t("table.task"),
                     total: tSummary("total"),
                     dailyTotal: t("table.dailyTotal"),
@@ -151,6 +151,8 @@ export async function TimeSheetsView({ searchParams, initialHolidays = [] }: Tim
                     active: tDialog("active"),
                     noEntries: tDialog("noEntries"),
                     close: tDialog("close"),
+                    billable: tDialog("billable"),
+                    nonBillable: tDialog("nonBillable"),
                 }}
             />
         </>

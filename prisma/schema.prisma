@@ -39,30 +39,30 @@ model Session {
 }
 
 model User {
-  id                     String                  @id @default(cuid())
-  name                   String?
-  email                  String                  @unique
-  emailVerified          DateTime?
-  image                  String?
-  password               String?
-  role                   UserRole                @default(USER)
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
-  isActive               Boolean                 @default(true)
-  isDemo                 Boolean                 @default(false)
-  deactivatedAt          DateTime?
-  anonymizedAt           DateTime?
-  locale                 String                  @default("en")
-  timeZone               String                  @default("Europe/Ljubljana")
-  workStartTime          String?                 @default("08:00")
-  workEndTime            String?                 @default("16:00")
-  workHoursPerDay        Float?                  @default(8.0)
-  trackerSelectedType    HourType                @default(WORK)
-  trackerSelectedTaskId  String?
-  urnikUsername          String?
-  urnikPassword          String?
-  urnikUserId            String?
-  lastUrnikTestAt        DateTime?
+  id                        String                     @id @default(cuid())
+  name                      String?
+  email                     String                     @unique
+  emailVerified             DateTime?
+  image                     String?
+  password                  String?
+  role                      UserRole                   @default(USER)
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  isActive                  Boolean                    @default(true)
+  isDemo                    Boolean                    @default(false)
+  deactivatedAt             DateTime?
+  anonymizedAt              DateTime?
+  locale                    String                     @default("en")
+  timeZone                  String                     @default("Europe/Ljubljana")
+  workStartTime             String?                    @default("08:00")
+  workEndTime               String?                    @default("16:00")
+  workHoursPerDay           Float?                     @default(8.0)
+  trackerSelectedType       HourType                   @default(WORK)
+  trackerSelectedTaskId     String?
+  urnikUsername             String?
+  urnikPassword             String?
+  urnikUserId               String?
+  lastUrnikTestAt           DateTime?
   accounts                  Account[]
   hourEntries               HourEntry[]
   lists                     List[]
@@ -70,9 +70,9 @@ model User {
   notificationPreference    NotificationPreference?
   preferences               UserPreferences?
   pushSubscriptions         PushSubscription[]
-  approvedRequests          Request[]                   @relation("ApprovedRequests")
-  cancelledRequests         Request[]                   @relation("CancelledRequests")
-  rejectedRequests          Request[]                   @relation("RejectedRequests")
+  approvedRequests          Request[]                  @relation("ApprovedRequests")
+  cancelledRequests         Request[]                  @relation("CancelledRequests")
+  rejectedRequests          Request[]                  @relation("RejectedRequests")
   requests                  Request[]
   sessions                  Session[]
   shifts                    Shift[]
@@ -88,7 +88,6 @@ model User {
   managedUsers              AdminUserAssignment[]      @relation("AdminAssignments")
   assignedAdmins            AdminUserAssignment[]      @relation("ManagedByAdmin")
   apiTokens                 ApiToken[]
-  offHoursWindows           OffHoursWindow[]
 }
 
 model ApiToken {
@@ -100,7 +99,7 @@ model ApiToken {
   expiresAt       DateTime?
   defaultHourType HourType?
   createdAt       DateTime  @default(now())
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -126,30 +125,28 @@ model HourEntry {
   type        HourType @default(WORK)
   description String?
   taskId      String?
-  offHoursWindowId String?
+  isBillable  Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   task        Task?    @relation(fields: [taskId], references: [id])
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  offHoursWindow OffHoursWindow? @relation(fields: [offHoursWindowId], references: [id], onDelete: SetNull)
 
   @@unique([userId, date, type, taskId])
   @@index([userId])
   @@index([date])
   @@index([taskId])
-  @@index([offHoursWindowId])
 }
 
 // MATERIALIZED VIEW - Cannot DELETE/UPDATE directly
 // Use refreshDailyHourSummary() from @/lib/materialized-views
 // Automatically recalculated when HourEntry or TaskTimeEntry changes
 view DailyHourSummary {
-  userId        String
-  date          DateTime
-  type          HourType
-  manualHours   Float
-  trackedHours  Float
-  totalHours    Float
+  userId       String
+  date         DateTime
+  type         HourType
+  manualHours  Float
+  trackedHours Float
+  totalHours   Float
 
   @@unique([userId, date, type])
   @@map("daily_hour_summary")
@@ -168,12 +165,12 @@ model Task {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   listId       String?
-  hourEntries HourEntry[]
-  list        List?           @relation(fields: [listId], references: [id])
-  parent      Task?           @relation("TaskHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
-  subtasks    Task[]          @relation("TaskHierarchy")
-  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  timeEntries TaskTimeEntry[]
+  hourEntries  HourEntry[]
+  list         List?           @relation(fields: [listId], references: [id])
+  parent       Task?           @relation("TaskHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks     Task[]          @relation("TaskHierarchy")
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timeEntries  TaskTimeEntry[]
 
   @@index([userId])
   @@index([listId])
@@ -186,19 +183,18 @@ model Task {
 }
 
 model TaskTimeEntry {
-  id              String    @id @default(cuid())
-  taskId          String
-  userId          String
-  startTime       DateTime
-  endTime         DateTime?
-  duration        Int?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  type            HourType  @default(WORK)
-  offHoursWindowId String?
-  task            Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  offHoursWindow  OffHoursWindow? @relation(fields: [offHoursWindowId], references: [id], onDelete: SetNull)
+  id         String    @id @default(cuid())
+  taskId     String
+  userId     String
+  startTime  DateTime
+  endTime    DateTime?
+  duration   Int?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  type       HourType  @default(WORK)
+  isBillable Boolean   @default(true)
+  task       Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([userId])
@@ -207,50 +203,32 @@ model TaskTimeEntry {
   @@index([userId, endTime])
   @@index([taskId, startTime])
   @@index([userId, startTime, type])
-  @@index([offHoursWindowId])
-}
-
-model OffHoursWindow {
-  id              String          @id @default(cuid())
-  userId          String
-  date            DateTime
-  startDateTime   DateTime
-  endDateTime     DateTime
-  type            HourType        @default(OFF_HOURS)
-  appliesToFuture Boolean         @default(false)
-  createdAt       DateTime        @default(now())
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  timeEntries     TaskTimeEntry[]
-  manualEntries   HourEntry[]
-
-  @@index([userId, date])
-  @@index([userId, startDateTime])
 }
 
 model Request {
-  id                  String        @id @default(cuid())
+  id                  String              @id @default(cuid())
   userId              String
   type                RequestType
-  status              RequestStatus @default(PENDING)
+  status              RequestStatus       @default(PENDING)
   startDate           DateTime
   endDate             DateTime
   reason              String?
   location            String?
-  affectsHourType     Boolean       @default(false)
+  affectsHourType     Boolean             @default(false)
   approvedBy          String?
   approvedAt          DateTime?
   rejectedBy          String?
   rejectedAt          DateTime?
   rejectionReason     String?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
   cancellationReason  String?
   cancelledAt         DateTime?
   cancelledBy         String?
-  skipHolidays        Boolean       @default(true)
-  skipWeekends        Boolean       @default(true)
+  skipHolidays        Boolean             @default(true)
+  skipWeekends        Boolean             @default(true)
   endTime             String?
-  isFullDay           Boolean       @default(true)
+  isFullDay           Boolean             @default(true)
   originalEndDate     DateTime?
   originalStartDate   DateTime?
   requestedHours      Decimal?
@@ -258,21 +236,21 @@ model Request {
   startTime           String?
   supersededBy        String?
   trimmedBy           String?
-  urnikNetSynced      Boolean       @default(false)
+  urnikNetSynced      Boolean             @default(false)
   urnikNetStatus      UrnikRequestStatus?
   urnikNetSyncedAt    DateTime?
   urnikNetRequestNo   String?
   urnikNetError       String?
-  approver            User?         @relation("ApprovedRequests", fields: [approvedBy], references: [id])
-  canceller           User?         @relation("CancelledRequests", fields: [cancelledBy], references: [id])
-  rejector            User?         @relation("RejectedRequests", fields: [rejectedBy], references: [id])
-  splitFromRequest    Request?      @relation("SplitRequests", fields: [splitFrom], references: [id])
-  splitRequests       Request[]     @relation("SplitRequests")
-  supersededByRequest Request?      @relation("SupersededRequests", fields: [supersededBy], references: [id])
-  supersededRequests  Request[]     @relation("SupersededRequests")
-  trimmedByRequest    Request?      @relation("TrimmedRequests", fields: [trimmedBy], references: [id])
-  trimmedRequests     Request[]     @relation("TrimmedRequests")
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approver            User?               @relation("ApprovedRequests", fields: [approvedBy], references: [id])
+  canceller           User?               @relation("CancelledRequests", fields: [cancelledBy], references: [id])
+  rejector            User?               @relation("RejectedRequests", fields: [rejectedBy], references: [id])
+  splitFromRequest    Request?            @relation("SplitRequests", fields: [splitFrom], references: [id])
+  splitRequests       Request[]           @relation("SplitRequests")
+  supersededByRequest Request?            @relation("SupersededRequests", fields: [supersededBy], references: [id])
+  supersededRequests  Request[]           @relation("SupersededRequests")
+  trimmedByRequest    Request?            @relation("TrimmedRequests", fields: [trimmedBy], references: [id])
+  trimmedRequests     Request[]           @relation("TrimmedRequests")
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
@@ -396,27 +374,27 @@ model Notification {
 }
 
 model UserPreferences {
-  id                   String   @id @default(cuid())
-  userId               String   @unique
-  hoursViewMode        String   @default("weekly")
-  hoursCardCollapsed   Boolean  @default(false)
-  hoursExpandedRows    Json?    @default("[]")
-  autoCheckInEnabled   Boolean  @default(false)
-  autoCheckOutEnabled  Boolean  @default(false)
-  cookieConsent        Boolean?
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  hoursViewMode       String   @default("weekly")
+  hoursCardCollapsed  Boolean  @default(false)
+  hoursExpandedRows   Json?    @default("[]")
+  autoCheckInEnabled  Boolean  @default(false)
+  autoCheckOutEnabled Boolean  @default(false)
+  cookieConsent       Boolean?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model TutorialSeen {
-  id        String   @id @default(cuid())
-  userId    String
-  pageKey   String
-  seenAt    DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id      String   @id @default(cuid())
+  userId  String
+  pageKey String
+  seenAt  DateTime @default(now())
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, pageKey])
   @@index([userId])
@@ -435,7 +413,6 @@ enum HourType {
   BREAK
   PRIVATE
   OVERTIME_USE
-  OFF_HOURS
 }
 
 enum TaskStatus {
@@ -516,14 +493,14 @@ model UserWorkDay {
 }
 
 model WorkTimeAdjustment {
-  id                 String   @id @default(cuid())
-  userId             String
-  date               DateTime
-  adjustedStartTime  String?
-  adjustedEndTime    String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String   @id @default(cuid())
+  userId            String
+  date              DateTime
+  adjustedStartTime String?
+  adjustedEndTime   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
   @@index([userId])
@@ -544,24 +521,24 @@ model AutoClockState {
 }
 
 model UrnikRequest {
-  id              String                @id @default(cuid())
-  userId          String
-  category        UrnikRequestCategory  @default(HOUR)
-  date            DateTime
-  endDate         DateTime?
-  startTime       String?
-  endTime         String?
-  hours           Float?
-  type            HourType
-  urnikType       Int?
-  status          UrnikRequestStatus    @default(PENDING)
-  submittedAt     DateTime              @default(now())
-  confirmedAt     DateTime?
-  errorMessage    String?
-  urnikRequestNo  String?
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String               @id @default(cuid())
+  userId         String
+  category       UrnikRequestCategory @default(HOUR)
+  date           DateTime
+  endDate        DateTime?
+  startTime      String?
+  endTime        String?
+  hours          Float?
+  type           HourType
+  urnikType      Int?
+  status         UrnikRequestStatus   @default(PENDING)
+  submittedAt    DateTime             @default(now())
+  confirmedAt    DateTime?
+  errorMessage   String?
+  urnikRequestNo String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])

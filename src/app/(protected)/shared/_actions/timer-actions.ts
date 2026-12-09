@@ -5,14 +5,15 @@ import { requireAuth } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import {
     broadcastTimerEvent,
-    stopActiveTimer,
     determineHourType,
-    resolveOffHoursWindowType,
+    findActiveTimers,
     refreshTimerData,
     type TimerBroadcastData,
 } from "@/lib/timer-utils"
+import { resolveActiveRequestHourType } from "@/lib/request-hour-type"
 import {
     getOrCreateSystemTask,
+    getOrCreateSystemTaskForHourType,
     type SystemTaskType,
 } from "@/app/(protected)/tracker/_utils/system-task-helpers"
 import {
@@ -27,11 +28,11 @@ import {
     getTodayWorkFromHomeStatus,
 } from "@/app/(protected)/urnik-net-overview/_utils/clock-status"
 
-export async function getActiveTimer(): Promise<TimerDisplay | null> {
+export async function getActiveTimers(): Promise<TimerDisplay[]> {
     try {
         const session = await requireAuth()
 
-        const activeTimer = await prisma.taskTimeEntry.findFirst({
+        return await prisma.taskTimeEntry.findMany({
             where: {
                 userId: session.user.id,
                 endTime: null,
@@ -45,15 +46,13 @@ export async function getActiveTimer(): Promise<TimerDisplay | null> {
                     },
                 },
             },
-            orderBy: { startTime: "desc" },
+            orderBy: { startTime: "asc" },
         })
-
-        return activeTimer
     } catch (error) {
         if (error instanceof Error) {
             throw error
         }
-        throw new Error("Failed to fetch active timer")
+        throw new Error("Failed to fetch active timers")
     }
 }
 
@@ -72,10 +71,6 @@ export async function startTimer(input: StartTimerInput) {
             return { error: "Task should not be provided for this type" }
         }
 
-        if (type === "OFF_HOURS" && !taskId) {
-            return { error: "Off-hours tracking requires a task" }
-        }
-
         if (taskId) {
             const task = await prisma.task.findUnique({
                 where: { id: taskId },
@@ -87,61 +82,41 @@ export async function startTimer(input: StartTimerInput) {
         }
 
         const newEntry = await prisma.$transaction(async (tx) => {
-            await stopActiveTimer(tx, session.user.id)
+            if (type === "VACATION" || type === "SICK_LEAVE") {
+                const requestType = await resolveActiveRequestHourType(tx, session.user.id)
 
-            const resolvedType = await resolveOffHoursWindowType(
-                tx,
-                session.user.id,
-                type,
-                validation.data.type === undefined
-            )
-
-            if (resolvedType === "OFF_HOURS" && !taskId) {
-                throw new Error("Off-hours tracking requires a task")
+                if (requestType !== type) {
+                    throw new Error("No approved request covers this time")
+                }
             }
 
             let finalTaskId = taskId
 
-            if (
-                resolvedType === "BREAK" ||
-                resolvedType === "PRIVATE" ||
-                resolvedType === "OVERTIME_USE"
-            ) {
-                const systemTask = await getOrCreateSystemTask(
-                    tx,
-                    session.user.id,
-                    resolvedType as SystemTaskType
-                )
+            if (type === "BREAK" || type === "PRIVATE" || type === "OVERTIME_USE" || !finalTaskId) {
+                const systemTask =
+                    type === "BREAK" || type === "PRIVATE" || type === "OVERTIME_USE"
+                        ? await getOrCreateSystemTask(tx, session.user.id, type as SystemTaskType)
+                        : await getOrCreateSystemTaskForHourType(tx, session.user.id, type)
+
                 finalTaskId = systemTask.id
-            } else if (resolvedType === "WORK" && !taskId) {
-                const generalWorkTask = await getOrCreateSystemTask(
-                    tx,
-                    session.user.id,
-                    "GENERAL_WORK"
-                )
-                finalTaskId = generalWorkTask.id
-            } else if (resolvedType === "WORK_FROM_HOME" && !taskId) {
-                const generalWorkTask = await getOrCreateSystemTask(
-                    tx,
-                    session.user.id,
-                    "GENERAL_WORK"
-                )
-                finalTaskId = generalWorkTask.id
             }
 
-            if (!finalTaskId) {
-                throw new Error("Task ID is required")
+            const existingTimer = await tx.taskTimeEntry.findFirst({
+                where: {
+                    userId: session.user.id,
+                    taskId: finalTaskId,
+                    endTime: null,
+                },
+                select: { id: true },
+            })
+
+            if (existingTimer) {
+                throw new Error("Timer already running for this task")
             }
 
-            const isBreak = resolvedType === "BREAK"
-            const isPrivate = resolvedType === "PRIVATE"
-            const finalType = await determineHourType(
-                tx,
-                session.user.id,
-                resolvedType,
-                isBreak,
-                isPrivate
-            )
+            const isBreak = type === "BREAK"
+            const isPrivate = type === "PRIVATE"
+            const finalType = await determineHourType(tx, session.user.id, type, isBreak, isPrivate)
 
             const entry = await tx.taskTimeEntry.create({
                 data: {
@@ -191,6 +166,51 @@ export async function startTimer(input: StartTimerInput) {
             return { error: error.message }
         }
         return { error: "Failed to start timer" }
+    }
+}
+
+export async function stopAllTimers() {
+    try {
+        const session = await requireAuth()
+        const endTime = new Date()
+
+        const timers = await prisma.$transaction(async (tx) => {
+            const activeTimers = await findActiveTimers(tx, session.user.id)
+
+            for (const timer of activeTimers) {
+                await tx.taskTimeEntry.update({
+                    where: { id: timer.id },
+                    data: {
+                        endTime,
+                        duration: Math.floor(
+                            (endTime.getTime() - timer.startTime.getTime()) / 1000
+                        ),
+                    },
+                })
+            }
+
+            return activeTimers
+        })
+
+        if (timers.length === 0) {
+            return { success: true, stopped: 0 }
+        }
+
+        await refreshTimerData()
+
+        for (const timer of timers) {
+            await broadcastTimerEvent(session.user.id, "timer-stopped", {
+                entryId: timer.id,
+                duration: Math.floor((endTime.getTime() - timer.startTime.getTime()) / 1000),
+            })
+        }
+
+        return { success: true, stopped: timers.length }
+    } catch (error) {
+        if (error instanceof Error) {
+            return { error: error.message }
+        }
+        return { error: "Failed to stop timers" }
     }
 }
 

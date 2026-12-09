@@ -18,7 +18,7 @@ export interface ListOverviewData {
     listColor: string | null
     totalHours: number
     workHours: number
-    offHoursHours: number
+    nonBillableHours: number
     taskCount: number
     firstEntryAt: Date | null
     lastEntryAt: Date | null
@@ -49,7 +49,7 @@ export async function getListOverview(input: GetListOverviewInput): Promise<List
 
         const [groups, taskCount, range, activeTimer] = await Promise.all([
             prisma.taskTimeEntry.groupBy({
-                by: ["type"],
+                by: ["type", "isBillable"],
                 where: {
                     userId: session.user.id,
                     endTime: { not: null },
@@ -82,7 +82,7 @@ export async function getListOverview(input: GetListOverviewInput): Promise<List
         const totalSeconds = groups.reduce((sum, group) => sum + (group._sum.duration ?? 0), 0)
         const workSeconds = groups.reduce(
             (sum, group) =>
-                countsTowardWorkHours(group.type as HourType)
+                countsTowardWorkHours(group.type as HourType, group.isBillable)
                     ? sum + (group._sum.duration ?? 0)
                     : sum,
             0
@@ -95,7 +95,7 @@ export async function getListOverview(input: GetListOverviewInput): Promise<List
                 listColor: list.color,
                 totalHours: totalSeconds / 3600,
                 workHours: workSeconds / 3600,
-                offHoursHours: (totalSeconds - workSeconds) / 3600,
+                nonBillableHours: (totalSeconds - workSeconds) / 3600,
                 taskCount,
                 firstEntryAt: range._min.startTime,
                 lastEntryAt: range._max.endTime,

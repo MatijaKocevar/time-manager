@@ -90,6 +90,8 @@ export default async function YearlyCalendarPage() {
                         active: tTimeSheets("active"),
                         noEntries: tTimeSheets("noEntries"),
                         close: tTimeSheets("close"),
+                        billable: tTimeSheets("billable"),
+                        nonBillable: tTimeSheets("nonBillable"),
                     },
                 }}
             />

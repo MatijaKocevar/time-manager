@@ -4,7 +4,7 @@ import { getUrnikCookieForUser } from "@/app/(protected)/urnik-net-overview/_uti
 import { requireAuth } from "@/lib/auth-helpers"
 import { getErrorMessage } from "../_utils/helpers"
 import { revalidatePath } from "next/cache"
-import { stopTimer } from "@/app/(protected)/shared/_actions/timer-actions"
+import { stopAllTimers } from "@/app/(protected)/shared/_actions/timer-actions"
 import { prisma } from "@/lib/prisma"
 import { DayInfoSchema, type DayInfo, type DayInfoResult } from "../_schemas/day-info-schema"
 import { URNIK_USER_AGENT } from "../_utils/constants"
@@ -295,20 +295,10 @@ export async function clockOutFromUrnik() {
 
 export async function clockOutAndStopTimer() {
     try {
-        const session = await requireAuth()
+        const stopResult = await stopAllTimers()
 
-        const activeTimer = await prisma.taskTimeEntry.findFirst({
-            where: {
-                userId: session.user.id,
-                endTime: null,
-            },
-        })
-
-        if (activeTimer) {
-            const stopResult = await stopTimer({ id: activeTimer.id })
-            if (stopResult.error) {
-                return { success: false, error: `Failed to stop timer: ${stopResult.error}` }
-            }
+        if ("error" in stopResult && stopResult.error) {
+            return { success: false, error: `Failed to stop timer: ${stopResult.error}` }
         }
 
         const clockOutResult = await clockOutFromUrnik()

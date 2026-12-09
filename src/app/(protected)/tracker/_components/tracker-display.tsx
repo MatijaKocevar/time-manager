@@ -32,7 +32,7 @@ export function TrackerDisplay({
     generalWorkTask,
     initialSelectedType,
     initialSelectedTaskId,
-    initialActiveTimer,
+    initialActiveTimers,
     initialTaskEntryCount,
     initialDailySummary,
     translations,
@@ -46,18 +46,20 @@ export function TrackerDisplay({
 
     const trackerError = useTrackerStore((state) => state.error)
 
-    const { activeTimerData, elapsedSeconds, isTimerRunning } = useTimerState({
-        initialActiveTimer,
+    const { activeTimers, now } = useTimerState({
+        initialActiveTimers,
     })
+
+    const latestActiveTimer = activeTimers[activeTimers.length - 1] ?? null
 
     const { selectedType, selectedTaskId, handleTypeChange, handleTaskChange } =
         useTrackerSelection({
             initialSelectedType,
             initialSelectedTaskId,
-            activeTimerData: activeTimerData
+            activeTimerData: latestActiveTimer
                 ? {
-                      type: activeTimerData.type,
-                      taskId: activeTimerData.taskId,
+                      type: latestActiveTimer.type,
+                      taskId: latestActiveTimer.taskId,
                   }
                 : null,
         })
@@ -70,32 +72,32 @@ export function TrackerDisplay({
 
     const { count: taskEntryCount } = useTaskEntryCount(selectedTaskId, initialTaskEntryCount)
 
-    const isTrackingCurrentSelection =
-        isTimerRunning &&
-        activeTimerData &&
-        activeTimerData.type === selectedType &&
-        activeTimerData.taskId === selectedTaskId
+    const isTaskType = selectedType === "WORK" || selectedType === "WORK_FROM_HOME"
+
+    const selectedTimer = isTaskType
+        ? activeTimers.find((timer) => timer.taskId === selectedTaskId)
+        : activeTimers.find((timer) => timer.type === selectedType)
+
+    const isTrackingCurrentSelection = Boolean(selectedTimer)
 
     const canStart =
         selectedType === "BREAK" ||
         selectedType === "PRIVATE" ||
         selectedType === "OVERTIME_USE" ||
         selectedType === "WORK" ||
-        selectedType === "WORK_FROM_HOME" ||
-        (selectedType === "OFF_HOURS" && Boolean(selectedTaskId))
+        selectedType === "WORK_FROM_HOME"
+
+    const selectedElapsedSeconds = selectedTimer
+        ? Math.floor((now - new Date(selectedTimer.startTime).getTime()) / 1000)
+        : 0
 
     const handlePlayStop = () => {
-        if (isTrackingCurrentSelection && activeTimerData) {
-            stopMutation.mutate({ id: activeTimerData.id })
+        if (selectedTimer) {
+            stopMutation.mutate({ id: selectedTimer.id })
         } else if (canStart) {
             startMutation.mutate({
                 type: selectedType,
-                taskId:
-                    selectedType === "WORK" ||
-                    selectedType === "WORK_FROM_HOME" ||
-                    selectedType === "OFF_HOURS"
-                        ? (selectedTaskId ?? undefined)
-                        : undefined,
+                taskId: isTaskType ? (selectedTaskId ?? undefined) : undefined,
             })
         }
     }
@@ -118,8 +120,10 @@ export function TrackerDisplay({
                 return translations.private
             case "OVERTIME_USE":
                 return translations.overtimeUse
-            case "OFF_HOURS":
-                return translations.offHours
+            case "VACATION":
+                return translations.vacation
+            case "SICK_LEAVE":
+                return translations.sickLeave
             default:
                 return type
         }
@@ -134,6 +138,14 @@ export function TrackerDisplay({
 
         const task = inProgressTasks.find((t) => t.id === selectedTaskId)
         return task ? task.title : translations.selectTask
+    }
+
+    const getTimerTaskLabel = (taskId: string, title: string) => {
+        if (generalWorkTask && taskId === generalWorkTask.id) {
+            return translations.generalWork
+        }
+
+        return title
     }
 
     return (
@@ -167,9 +179,6 @@ export function TrackerDisplay({
                                     <SelectItem value="OVERTIME_USE">
                                         {translations.overtimeUse}
                                     </SelectItem>
-                                    <SelectItem value="OFF_HOURS">
-                                        {translations.offHours}
-                                    </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -181,12 +190,7 @@ export function TrackerDisplay({
                             <Select
                                 value={selectedTaskId ?? ""}
                                 onValueChange={handleTaskChange}
-                                disabled={
-                                    (selectedType !== "WORK" &&
-                                        selectedType !== "WORK_FROM_HOME" &&
-                                        selectedType !== "OFF_HOURS") ||
-                                    isLoading
-                                }
+                                disabled={!isTaskType || isLoading}
                             >
                                 <SelectTrigger
                                     id="tracker-task-select"
@@ -249,7 +253,7 @@ export function TrackerDisplay({
                             className="text-6xl font-mono font-bold tabular-nums"
                             suppressHydrationWarning
                         >
-                            {formatDuration(isTrackingCurrentSelection ? elapsedSeconds : 0)}
+                            {formatDuration(selectedElapsedSeconds)}
                         </div>
 
                         <Button
@@ -269,6 +273,55 @@ export function TrackerDisplay({
                                 <Play className="h-10 w-10 xl:h-14 xl:w-14" fill="currentColor" />
                             )}
                         </Button>
+
+                        {activeTimers.length > 0 && (
+                            <div className="w-full max-w-2xl space-y-2">
+                                <label className="text-sm font-medium block">
+                                    {translations.runningTimers} ({activeTimers.length})
+                                </label>
+                                <div className="space-y-1">
+                                    {activeTimers.map((timer) => (
+                                        <div
+                                            key={timer.id}
+                                            className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-medium">
+                                                    {getTimerTaskLabel(
+                                                        timer.taskId,
+                                                        timer.task.title
+                                                    )}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {getTypeLabel(timer.type)}
+                                                </p>
+                                            </div>
+                                            <span className="text-sm font-mono tabular-nums">
+                                                {formatDuration(
+                                                    Math.floor(
+                                                        (now -
+                                                            new Date(timer.startTime).getTime()) /
+                                                            1000
+                                                    )
+                                                )}
+                                            </span>
+                                            <Button
+                                                variant="destructive"
+                                                size="sm"
+                                                className="h-8 w-8 p-0"
+                                                disabled={isLoading}
+                                                onClick={() =>
+                                                    stopMutation.mutate({ id: timer.id })
+                                                }
+                                                aria-label={translations.stopTimer}
+                                            >
+                                                <Square className="h-4 w-4" fill="currentColor" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="min-h-[20px] text-sm text-destructive text-center">
@@ -284,7 +337,6 @@ export function TrackerDisplay({
                                 break: translations.break,
                                 private: translations.private,
                                 overtimeUse: translations.overtimeUse,
-                                offHours: translations.offHours,
                             }}
                         />
                     </div>

@@ -1,3 +1,5 @@
+import { unionSeconds } from "@/lib/request-hour-type"
+import type { TimeInterval } from "@/lib/request-hour-type"
 import type { TaskTimeEntry, Task, List, TaskStatus } from "../../../../../prisma/generated/client"
 import type { TimeEntryDisplay } from "../_schemas/time-sheet-schemas"
 
@@ -33,6 +35,14 @@ export interface AggregatedTimeSheet {
     dailyTotals: Map<string, number>
 }
 
+function shouldCountEntry(entry: TimeEntryWithTask | TimeEntryDisplay): boolean {
+    if (entry.type === "WORK" || entry.type === "WORK_FROM_HOME") {
+        return entry.isBillable !== false
+    }
+
+    return true
+}
+
 export function aggregateTimeEntriesByTaskAndDate(
     entries: TimeEntryWithTask[] | TimeEntryDisplay[],
     allDates: Date[],
@@ -53,18 +63,27 @@ export function aggregateTimeEntriesByTaskAndDate(
         }
     >()
 
+    const taskIntervals = new Map<string, Map<string, TimeInterval[]>>()
+    const dailyIntervals = new Map<string, TimeInterval[]>()
     const dateStrings = allDates.map((date) => normalizeToDateString(date))
 
     for (const entry of entries) {
-        let duration = entry.duration
-
-        if (!duration && entry.endTime === null && currentTime) {
-            duration = Math.floor(
-                (currentTime.getTime() - new Date(entry.startTime).getTime()) / 1000
-            )
+        if (!shouldCountEntry(entry)) {
+            continue
         }
 
-        if (!duration) continue
+        const end = entry.endTime ?? currentTime
+
+        if (!end) {
+            continue
+        }
+
+        const start = new Date(entry.startTime)
+        const endDate = new Date(end)
+
+        if (endDate.getTime() <= start.getTime()) {
+            continue
+        }
 
         const dateKey = normalizeToDateString(entry.startTime)
 
@@ -82,20 +101,51 @@ export function aggregateTimeEntriesByTaskAndDate(
             })
         }
 
-        const taskData = tasks.get(entry.taskId)!
-        const currentDuration = taskData.byDate.get(dateKey) ?? 0
-        taskData.byDate.set(dateKey, currentDuration + duration)
-        taskData.totalDuration += duration
+        const taskData = tasks.get(entry.taskId)
+
+        if (taskData && new Date(entry.startTime) < taskData.firstTrackedAt) {
+            taskData.firstTrackedAt = new Date(entry.startTime)
+        }
+
+        if (!taskIntervals.has(entry.taskId)) {
+            taskIntervals.set(entry.taskId, new Map())
+        }
+
+        const byDate = taskIntervals.get(entry.taskId)
+
+        if (byDate) {
+            const existing = byDate.get(dateKey) ?? []
+
+            existing.push({ start, end: endDate })
+            byDate.set(dateKey, existing)
+        }
+
+        const daily = dailyIntervals.get(dateKey) ?? []
+
+        daily.push({ start, end: endDate })
+        dailyIntervals.set(dateKey, daily)
+    }
+
+    for (const [taskId, byDate] of taskIntervals) {
+        const taskData = tasks.get(taskId)
+
+        if (!taskData) {
+            continue
+        }
+
+        for (const [dateKey, intervals] of byDate) {
+            const seconds = unionSeconds(intervals)
+
+            taskData.byDate.set(dateKey, seconds)
+            taskData.totalDuration += seconds
+        }
     }
 
     const dailyTotals = new Map<string, number>()
     dateStrings.forEach((dateStr) => {
-        let total = 0
-        tasks.forEach((task) => {
-            const duration = task.byDate.get(dateStr) ?? 0
-            total += duration
-        })
-        dailyTotals.set(dateStr, total)
+        const intervals = dailyIntervals.get(dateStr) ?? []
+
+        dailyTotals.set(dateStr, unionSeconds(intervals))
     })
 
     return {

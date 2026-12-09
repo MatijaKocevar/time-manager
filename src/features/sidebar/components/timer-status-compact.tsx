@@ -11,27 +11,12 @@ import {
     useTrackerPusher,
     useTrackerMutations,
 } from "@/app/(protected)/tracker/_hooks"
-import type { HourType } from "@/../../prisma/generated/client"
+import type { TimerDisplay } from "@/app/(protected)/shared/_schemas/timer-schemas"
 import type { TaskDisplay } from "@/app/(protected)/tasks/_schemas"
 import { TaskSelectorDropdown } from "./task-selector-dropdown"
 
 interface TimerStatusCompactProps {
-    initialActiveTimer: {
-        id: string
-        taskId: string
-        userId: string
-        startTime: Date
-        endTime: Date | null
-        duration: number | null
-        createdAt: Date
-        updatedAt: Date
-        type: HourType
-        task: {
-            id: string
-            title: string
-            isSystemTask: boolean
-        }
-    } | null
+    initialActiveTimers: TimerDisplay[]
     initialWorkStart: Date | null
     initialWorkEnd: Date | null
     inProgressTasks: TaskDisplay[]
@@ -53,7 +38,7 @@ interface TimerStatusCompactProps {
 }
 
 export function TimerStatusCompact({
-    initialActiveTimer,
+    initialActiveTimers,
     initialWorkStart,
     initialWorkEnd,
     inProgressTasks,
@@ -66,22 +51,22 @@ export function TimerStatusCompact({
     useTrackerSSE()
     useTrackerPusher()
 
-    const { activeTimerData, elapsedSeconds, isTimerRunning, hasDayStarted } = useTimerState({
-        initialActiveTimer,
+    const { activeTimers, elapsedSeconds, isTimerRunning, hasDayStarted } = useTimerState({
+        initialActiveTimers,
         initialWorkStart,
         initialWorkEnd,
     })
 
-    const { startMutation, stopMutation, isLoading } = useTrackerMutations((hasWFH, location) => {
-        setHasApprovedWFH(hasWFH)
-        setWfhLocation(location)
-        setShowArrivalDialog(true)
-    })
+    const { startMutation, stopAllMutation, isLoading } = useTrackerMutations(
+        (hasWFH, location) => {
+            setHasApprovedWFH(hasWFH)
+            setWfhLocation(location)
+            setShowArrivalDialog(true)
+        }
+    )
 
     const handleStop = () => {
-        if (activeTimerData) {
-            stopMutation.mutate({ id: activeTimerData.id })
-        }
+        stopAllMutation.mutate()
     }
 
     const handleSelectTask = (taskId: string) => {
@@ -132,13 +117,18 @@ export function TimerStatusCompact({
                     size="sm"
                     onClick={handleStop}
                     disabled={isLoading}
-                    aria-label="Stop tracking time"
+                    aria-label={`Stop tracking time (${activeTimers.length} running)`}
                 >
                     <Square className="h-4 w-4 fill-current text-red-500" />
                 </Button>
                 <span className="text-sm font-medium tabular-nums hidden md:inline">
                     {formatDuration(elapsedSeconds)}
                 </span>
+                {activeTimers.length > 1 && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                        {activeTimers.length}
+                    </span>
+                )}
             </div>
             <ArrivalDialog
                 open={showArrivalDialog}

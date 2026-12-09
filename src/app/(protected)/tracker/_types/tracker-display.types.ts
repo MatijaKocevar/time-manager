@@ -1,36 +1,30 @@
 import type { TaskDisplay } from "@/app/(protected)/tasks/_schemas/task-schemas"
+import type { TimerDisplay } from "@/app/(protected)/shared/_schemas/timer-schemas"
 import type { HourType } from "@/../../prisma/generated/client"
+
+export interface DailySummaryData {
+    totals: Record<"WORK" | "BREAK" | "PRIVATE" | "OVERTIME_USE", number>
+    intervals: Array<{
+        type: HourType
+        startTime: Date
+        endTime: Date
+    }>
+    activeTimers: Array<{
+        id: string
+        type: HourType
+        taskId: string
+        startTime: Date
+    }>
+}
 
 export interface TrackerDisplayProps {
     inProgressTasks: TaskDisplay[]
     generalWorkTask: { id: string; title: string } | null
     initialSelectedType: HourType
     initialSelectedTaskId: string | null
-    initialActiveTimer: {
-        id: string
-        taskId: string
-        userId: string
-        startTime: Date
-        endTime: Date | null
-        duration: number | null
-        createdAt: Date
-        updatedAt: Date
-        type: HourType
-        task: {
-            id: string
-            title: string
-            isSystemTask: boolean
-        }
-    } | null
+    initialActiveTimers: TimerDisplay[]
     initialTaskEntryCount: number
-    initialDailySummary: {
-        totals: Record<"WORK" | "BREAK" | "PRIVATE" | "OVERTIME_USE" | "OFF_HOURS", number>
-        activeTimer: {
-            id: string
-            startTime: Date
-            type: HourType
-        } | null
-    }
+    initialDailySummary: DailySummaryData
     translations: {
         selectType: string
         selectTask: string
@@ -41,10 +35,13 @@ export interface TrackerDisplayProps {
         break: string
         private: string
         overtimeUse: string
-        offHours: string
+        vacation: string
+        sickLeave: string
         noTasksAvailable: string
         generalWork: string
         dailySummaryTitle: string
+        runningTimers: string
+        stopTimer: string
         arrivalDialogTitle: string
         arrivalDialogMessage: string
         arrivalDialogYes: string

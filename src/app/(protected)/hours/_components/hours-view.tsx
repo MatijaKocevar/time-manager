@@ -31,12 +31,12 @@ import {
     Save,
     X,
     Download,
-    MoonStar,
+    BadgeDollarSign,
 } from "lucide-react"
 import { HoursTable } from "./hours-table"
 import { HoursSummary } from "./hours-summary"
 import { HourEntryForm } from "./bulk-hour-entry-form"
-import { OffHoursDialog } from "./off-hours-dialog"
+import { BillingRangeDialog } from "./billing-range-dialog"
 import { exportHoursData } from "../_actions/export-actions"
 import { ExportDialog, type ExportFormat } from "@/features/export"
 import type { HourEntryDisplay } from "../_schemas/hour-entry-schemas"
@@ -79,7 +79,7 @@ export function HoursView({
     const queryClient = useQueryClient()
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [isExportDialogOpen, setIsExportDialogOpen] = useState(false)
-    const [isOffHoursOpen, setIsOffHoursOpen] = useState(false)
+    const [isBillingOpen, setIsBillingOpen] = useState(false)
 
     const {
         viewMode,
@@ -234,11 +234,11 @@ export function HoursView({
                                     {tCommon("actions.export")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
-                                    onClick={() => setIsOffHoursOpen(true)}
+                                    onClick={() => setIsBillingOpen(true)}
                                     disabled={isDirty}
                                 >
-                                    <MoonStar className="h-4 w-4 mr-2" />
-                                    {t("offHours")}
+                                    <BadgeDollarSign className="h-4 w-4 mr-2" />
+                                    {t("billingRange")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -286,13 +286,13 @@ export function HoursView({
                 filenamePrefix="hours"
             />
 
-            {isOffHoursOpen && (
-                <OffHoursDialog
+            {isBillingOpen && (
+                <BillingRangeDialog
                     open
                     initialDate={formatDateKey(currentDate)}
                     onOpenChange={(open) => {
                         if (!open) {
-                            setIsOffHoursOpen(false)
+                            setIsBillingOpen(false)
                         }
                     }}
                 />

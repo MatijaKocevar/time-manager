@@ -174,10 +174,8 @@
         },
         "taskFilter": {
             "label": "Filter",
-            "work": "Work",
-            "private": "Personal",
-            "all": "All",
-            "offHours": "Off-hours"
+            "regular": "Regular",
+            "personal": "Personal"
         },
         "table": {
             "task": "Task",
@@ -196,6 +194,8 @@
             "active": "Active",
             "noEntries": "No time entries found for this day",
             "close": "Close",
+            "billable": "Billable",
+            "nonBillable": "Non-billable",
             "addEntry": "Add Entry",
             "selectTask": "Select task",
             "save": "Save",
@@ -215,8 +215,7 @@
             "sickLeave": "Sick Leave",
             "break": "Break",
             "private": "Private",
-            "overtimeUse": "Overtime use",
-            "offHours": "Off-hours"
+            "overtimeUse": "Overtime use"
         },
         "labels": {
             "total": "TOTAL",
@@ -268,7 +267,7 @@
         "actions": {
             "addNewEntry": "Add New Entry",
             "saveWithCount": "Save ({count})",
-            "offHours": "Reclassify off-hours"
+            "billingRange": "Billable range"
         },
         "views": {
             "viewLabel": "View",
@@ -280,28 +279,23 @@
             "discardChanges": "Discard all unsaved changes?",
             "allTypes": "All Types"
         },
-        "offHours": {
-            "title": "Reclassify off-hours",
-            "description": "Move everything inside this window to off-hours. It still counts toward the project, but not toward your working hours.",
+        "billing": {
+            "title": "Billable range",
+            "description": "Mark every entry in this range as billable or non-billable. Entries that only partly overlap are split.",
+            "descriptionTask": "Mark the entries on {task} in this range as billable or non-billable. Entries that only partly overlap are split.",
             "date": "Date",
             "from": "From",
             "to": "To",
-            "includeManual": "Also include manual entries (whole entry only, no time of day)",
-            "applyToFuture": "Also apply to new timers until the window ends",
+            "target": "Mark as",
+            "billable": "Billable",
+            "nonBillable": "Non-billable",
             "preview": "Preview",
-            "willMove": "will move",
-            "nothing": "Nothing in this window is logged as working time.",
+            "willChange": "will change",
             "willSplit": "will split",
-            "manualEntry": "Manual entry",
-            "noTimeOfDay": "no time of day recorded",
-            "timerRunning": "Stop the running timer before applying.",
-            "undo": "Undo",
+            "nothing": "No entries in this range.",
             "cancel": "Cancel",
-            "confirm": "Apply",
-            "previewAction": "Preview",
-            "done": "Done",
-            "applied": "{hours}h moved to off-hours ({updated} updated, {created} created)",
-            "undone": "Off-hours reclassification undone"
+            "apply": "Apply",
+            "applied": "{updated} entries updated, {created} created"
         }
     },
     "tasks": {
@@ -331,6 +325,7 @@
             "creating": "Creating...",
             "updating": "Updating...",
             "moveTaskToList": "Move Task to List",
+            "billingRange": "Billable range",
             "selectList": "Select a list",
             "moving": "Moving...",
             "moveTask": "Move Task",
@@ -403,7 +398,9 @@
             "trackingType": "Tracking Type",
             "todayEntries": "Time Entries",
             "noEntriesForType": "No time entries for this type today",
-            "dailySummaryTitle": "Today's Time"
+            "dailySummaryTitle": "Today's Time",
+            "runningTimers": "Running timers",
+            "stopTimer": "Stop timer"
         },
         "description": {
             "dialogTitle": "Task Description",
@@ -429,10 +426,10 @@
         },
         "listOverview": {
             "title": "{name} overview",
-            "description": "All time tracked on this list, split into work hours and off-hours.",
+            "description": "All time tracked on this list, split into billable and non-billable hours.",
             "total": "Total tracked",
             "work": "Work hours",
-            "offHours": "Off-hours",
+            "nonBillable": "Non-billable",
             "running": "Timer running",
             "taskCount": "{count} tasks",
             "empty": "No time tracked yet"

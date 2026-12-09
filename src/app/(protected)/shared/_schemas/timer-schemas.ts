@@ -12,7 +12,6 @@ export const StartTimerSchema = z.object({
             "VACATION",
             "SICK_LEAVE",
             "OVERTIME_USE",
-            "OFF_HOURS",
         ])
         .optional(),
 })
@@ -34,6 +33,7 @@ export interface TimerDisplay {
     createdAt: Date
     updatedAt: Date
     type: HourType
+    isBillable: boolean
     task: {
         id: string
         title: string

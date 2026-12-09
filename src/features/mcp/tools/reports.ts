@@ -39,14 +39,14 @@ export function registerReportTools(server: McpServer) {
             title: "Get timesheet",
             description:
                 "Get tracked time entries between two dates (inclusive), with task, list, start, end, duration in seconds and hour type. " +
-                "taskFilter selects all entries (default), work entries, private/break entries, or off-hours entries.",
+                "taskFilter selects regular entries (default, non-private work entries) or personal entries (private lists, break and private time).",
             inputSchema: z.object({
                 startDate: dateSchema.describe("Start date (YYYY-MM-DD)"),
                 endDate: dateSchema.describe("End date (YYYY-MM-DD)"),
                 taskFilter: z
-                    .enum(["all", "work", "private", "offhours"])
+                    .enum(["regular", "personal"])
                     .optional()
-                    .describe("Which entries to return (default all)"),
+                    .describe("Which entries to return (default regular)"),
             }),
         },
         async ({ startDate, endDate, taskFilter }, ctx) =>
@@ -54,7 +54,7 @@ export function registerReportTools(server: McpServer) {
                 const result = await getTimeSheetEntries({
                     startDate: `${startDate}T00:00:00.000Z`,
                     endDate: `${endDate}T00:00:00.000Z`,
-                    taskFilter: taskFilter ?? "all",
+                    taskFilter: taskFilter ?? "regular",
                     fresh: true,
                 })
 
@@ -71,7 +71,7 @@ export function registerReportTools(server: McpServer) {
         {
             title: "Get today's summary",
             description:
-                "Get today's worked hours grouped by WORK, BREAK, PRIVATE, OVERTIME_USE and OFF_HOURS, plus the currently active timer if any.",
+                "Get today's worked hours grouped by WORK, BREAK, PRIVATE and OVERTIME_USE, plus any active timers.",
         },
         async (ctx) => runTool(ctx, async () => jsonResult(await getTodayTimeSummary()))
     )

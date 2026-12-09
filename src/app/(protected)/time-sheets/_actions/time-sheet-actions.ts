@@ -19,26 +19,23 @@ import type { Prisma } from "../../../../../prisma/generated/client"
 function buildTaskFilterConditions(
     taskFilter: TimeSheetTaskFilter
 ): Prisma.TaskTimeEntryWhereInput[] {
-    if (taskFilter === "all") {
-        return []
-    }
-
-    if (taskFilter === "offhours") {
-        return [{ type: "OFF_HOURS" }]
-    }
-
     const visibility: Prisma.TaskTimeEntryWhereInput[] =
-        taskFilter === "private"
+        taskFilter === "personal"
             ? [
                   { task: { isSystemTask: true }, type: { in: ["PRIVATE", "BREAK"] } },
                   { task: { list: { isPrivate: true } } },
               ]
             : [
                   { task: { isSystemTask: true }, type: { notIn: ["PRIVATE", "BREAK"] } },
-                  { task: { OR: [{ list: { isPrivate: false } }, { listId: null }] } },
+                  {
+                      task: {
+                          isSystemTask: false,
+                          OR: [{ list: { isPrivate: false } }, { listId: null }],
+                      },
+                  },
               ]
 
-    return [{ type: { not: "OFF_HOURS" } }, { OR: visibility }]
+    return [{ OR: visibility }]
 }
 
 async function fetchTimeSheetEntriesFromDb(
@@ -67,6 +64,7 @@ async function fetchTimeSheetEntriesFromDb(
             endTime: true,
             duration: true,
             type: true,
+            isBillable: true,
             task: {
                 select: {
                     title: true,
@@ -111,7 +109,7 @@ export async function getTimeSheetEntries(input: GetTimeSheetEntriesInput) {
             ? await fetchTimeSheetEntriesFromDb(session.user.id, startDate, endDate, taskFilter)
             : await getCachedEntries()
 
-        const activeTimer = entries.find((e) => e.endTime === null)
+        const activeTimers = entries.filter((entry) => entry.endTime === null)
         const allEntries = entries.map((entry) => ({
             ...entry,
             userId: session.user.id,
@@ -119,7 +117,7 @@ export async function getTimeSheetEntries(input: GetTimeSheetEntriesInput) {
             updatedAt: new Date(),
         }))
 
-        return { success: true, data: allEntries, activeTimer }
+        return { success: true, data: allEntries, activeTimers }
     } catch (error) {
         console.error("Error fetching time sheet entries:", error)
         return { error: "Failed to fetch time sheet entries" }
@@ -147,7 +145,11 @@ export async function getDayEntries(input: GetDayEntriesInput) {
                     gte: startOfDayVar,
                     lte: endOfDayVar,
                 },
-                ...(type && { type }),
+                ...(type
+                    ? type === "WORK"
+                        ? { type: { in: ["WORK", "WORK_FROM_HOME"] } }
+                        : { type }
+                    : {}),
             },
             orderBy: { startTime: "asc" },
             select: {
@@ -157,6 +159,7 @@ export async function getDayEntries(input: GetDayEntriesInput) {
                 endTime: true,
                 duration: true,
                 type: true,
+                isBillable: true,
                 task: {
                     select: {
                         title: true,

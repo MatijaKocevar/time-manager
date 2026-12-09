@@ -3,9 +3,9 @@ import { getServerSession } from "next-auth"
 import { authConfig } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import {
-    getActiveTimer,
+    getActiveTimers,
     startTimer,
-    stopTimer,
+    stopAllTimers,
 } from "@/app/(protected)/shared/_actions/timer-actions"
 import {
     clockInToUrnik,
@@ -35,15 +35,15 @@ export async function GET(request: NextRequest) {
         return homeRedirect(base, {})
     }
 
-    const activeTimer = await getActiveTimer()
+    const activeTimers = await getActiveTimers()
 
-    if (activeTimer) {
+    if (activeTimers.length > 0) {
         const skipUrnik = process.env.DEBUG_SKIP_URNIK_LOGIN === "true"
 
         if (skipUrnik) {
-            const stopResult = await stopTimer({ id: activeTimer.id })
+            const stopResult = await stopAllTimers()
 
-            if (stopResult.error) {
+            if ("error" in stopResult && stopResult.error) {
                 return homeRedirect(base, { tapError: stopResult.error })
             }
         } else {

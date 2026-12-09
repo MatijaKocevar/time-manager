@@ -33,7 +33,7 @@ export const useTimeSheetsStore = create<TimeSheetsState & TimeSheetsActions>((s
     selectedDate: new Date(),
     isLoading: false,
     error: null,
-    taskFilter: "all",
+    taskFilter: "regular",
     dayEntriesDialog: {
         isOpen: false,
         date: null,

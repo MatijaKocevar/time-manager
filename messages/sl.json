@@ -174,10 +174,8 @@
         },
         "taskFilter": {
             "label": "Filter",
-            "work": "Službenо",
-            "private": "Zasebno",
-            "all": "Vse",
-            "offHours": "Izven delovnega časa"
+            "regular": "Redno",
+            "personal": "Zasebno"
         },
         "table": {
             "task": "Naloga",
@@ -196,6 +194,8 @@
             "active": "Aktivno",
             "noEntries": "Ni vnosov časa za ta dan",
             "close": "Zapri",
+            "billable": "Obračunljivo",
+            "nonBillable": "Neobračunljivo",
             "addEntry": "Dodaj vnos",
             "selectTask": "Izberi nalogo",
             "save": "Shrani",
@@ -215,8 +215,7 @@
             "sickLeave": "Bolniška",
             "break": "Odmor",
             "private": "Zasebno",
-            "overtimeUse": "Koriščenje prostih ur",
-            "offHours": "Izven delovnega časa"
+            "overtimeUse": "Koriščenje prostih ur"
         },
         "labels": {
             "total": "SKUPAJ",
@@ -268,7 +267,7 @@
         "actions": {
             "addNewEntry": "Dodaj nov vnos",
             "saveWithCount": "Shrani ({count})",
-            "offHours": "Prekvalificiraj izven delovnega časa"
+            "billingRange": "Razpon obračunljivosti"
         },
         "views": {
             "viewLabel": "Pogled",
@@ -280,28 +279,23 @@
             "discardChanges": "Zavrzi vse neshranjene spremembe?",
             "allTypes": "Vsi tipi"
         },
-        "offHours": {
-            "title": "Prekvalificiraj izven delovnega časa",
-            "description": "Vse znotraj tega obdobja premakni med ure izven delovnega časa. Še vedno šteje v projekt, ne pa v delovne ure.",
+        "billing": {
+            "title": "Razpon obračunljivosti",
+            "description": "Označi vse vnose v tem razponu kot obračunljive ali neobračunljive. Vnosi, ki se le delno prekrivajo, se razdelijo.",
+            "descriptionTask": "Označi vnose na nalogi {task} v tem razponu kot obračunljive ali neobračunljive. Vnosi, ki se le delno prekrivajo, se razdelijo.",
             "date": "Datum",
             "from": "Od",
             "to": "Do",
-            "includeManual": "Vključi tudi ročne vnose (samo cel vnos, brez ure dneva)",
-            "applyToFuture": "Uporabi tudi za nove merilnike do konca obdobja",
+            "target": "Označi kot",
+            "billable": "Obračunljivo",
+            "nonBillable": "Neobračunljivo",
             "preview": "Predogled",
-            "willMove": "se bo premaknilo",
-            "nothing": "V tem obdobju ni zabeleženega delovnega časa.",
+            "willChange": "se bo spremenilo",
             "willSplit": "se bo razdelilo",
-            "manualEntry": "Ročni vnos",
-            "noTimeOfDay": "ura dneva ni zabeležena",
-            "timerRunning": "Ustavi tekoči merilnik pred potrditvijo.",
-            "undo": "Razveljavi",
+            "nothing": "V tem razponu ni vnosov.",
             "cancel": "Prekliči",
-            "confirm": "Uporabi",
-            "previewAction": "Predogled",
-            "done": "Končano",
-            "applied": "{hours} h premaknjenih izven delovnega časa ({updated} posodobljenih, {created} ustvarjenih)",
-            "undone": "Prekvalifikacija izven delovnega časa razveljavljena"
+            "apply": "Uporabi",
+            "applied": "{updated} posodobljenih vnosov, {created} novih"
         }
     },
     "tasks": {
@@ -331,6 +325,7 @@
             "creating": "Ustvarjanje...",
             "updating": "Posodabljanje...",
             "moveTaskToList": "Premakni nalogo na seznam",
+            "billingRange": "Razpon obračunljivosti",
             "selectList": "Izberite seznam",
             "moving": "Premikanje...",
             "moveTask": "Premakni nalogo",
@@ -403,7 +398,9 @@
             "trackingType": "Tip sledenja",
             "todayEntries": "Vnosi časa",
             "noEntriesForType": "Ni vnosov časa za ta tip danes",
-            "dailySummaryTitle": "Današnji čas"
+            "dailySummaryTitle": "Današnji čas",
+            "runningTimers": "Aktivni merilniki",
+            "stopTimer": "Ustavi merilnik"
         },
         "description": {
             "dialogTitle": "Opis naloge",
@@ -429,10 +426,10 @@
         },
         "listOverview": {
             "title": "Pregled: {name}",
-            "description": "Ves zabeležen čas na tem seznamu, razdeljen na delovne ure in ure izven delovnega časa.",
+            "description": "Ves zabeležen čas na tem seznamu, razdeljen na obračunljive in neobračunljive ure.",
             "total": "Skupaj zabeleženo",
             "work": "Delovne ure",
-            "offHours": "Izven delovnega časa",
+            "nonBillable": "Neobračunljivo",
             "running": "Merilnik teče",
             "taskCount": "{count} nalog",
             "empty": "Še ni zabeleženega časa"
