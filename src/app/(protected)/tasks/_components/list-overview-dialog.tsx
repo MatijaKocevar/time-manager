@@ -98,9 +98,9 @@ export function ListOverviewDialog({
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-muted-foreground">{t("offHours")}</p>
+                                    <p className="text-muted-foreground">{t("nonBillable")}</p>
                                     <p className="font-semibold tabular-nums">
-                                        {formatHoursMinutes(overview.offHoursHours)}
+                                        {formatHoursMinutes(overview.nonBillableHours)}
                                     </p>
                                 </div>
                             </div>

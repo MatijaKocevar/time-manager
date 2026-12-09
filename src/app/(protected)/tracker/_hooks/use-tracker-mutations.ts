@@ -1,5 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { startTimer, stopTimer } from "@/app/(protected)/shared/_actions/timer-actions"
+import {
+    startTimer,
+    stopAllTimers,
+    stopTimer,
+} from "@/app/(protected)/shared/_actions/timer-actions"
 import { useTrackerStore } from "../_stores/tracker-store"
 import { useTasksStore } from "@/app/(protected)/tasks/_stores/tasks-store"
 import { taskKeys } from "@/app/(protected)/tasks/_constants/query-keys"
@@ -11,13 +15,20 @@ export function useTrackerMutations(
 ) {
     const queryClient = useQueryClient()
     const setError = useTrackerStore((state) => state.setError)
-    const clearActiveTimer = useTasksStore((state) => state.clearActiveTimer)
+    const removeActiveTimer = useTasksStore((state) => state.removeActiveTimer)
+    const clearActiveTimers = useTasksStore((state) => state.clearActiveTimers)
+
+    const invalidateTimerData = () => {
+        queryClient.invalidateQueries({ queryKey: sharedKeys.activeTimer() })
+        queryClient.invalidateQueries({ queryKey: trackerKeys.dailySummary() })
+        queryClient.invalidateQueries({ queryKey: trackerKeys.taskEntryCounts() })
+        queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
+    }
 
     const startMutation = useMutation({
         mutationFn: startTimer,
         onMutate: () => {
             setError("")
-            clearActiveTimer()
         },
         onSuccess: (data) => {
             if (data.error) {
@@ -26,10 +37,7 @@ export function useTrackerMutations(
                 if (data.shouldShowArrivalDialog && onArrivalNeeded) {
                     onArrivalNeeded(data.hasApprovedWFH ?? false, data.wfhLocation ?? null)
                 }
-                queryClient.invalidateQueries({ queryKey: sharedKeys.activeTimer() })
-                queryClient.invalidateQueries({ queryKey: trackerKeys.dailySummary() })
-                queryClient.invalidateQueries({ queryKey: trackerKeys.taskEntryCounts() })
-                queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
+                invalidateTimerData()
             }
         },
         onError: (error) => {
@@ -42,15 +50,30 @@ export function useTrackerMutations(
         onMutate: () => {
             setError("")
         },
-        onSuccess: (data) => {
+        onSuccess: (data, variables) => {
             if (data.error) {
                 setError(data.error)
             } else {
-                clearActiveTimer()
-                queryClient.invalidateQueries({ queryKey: sharedKeys.activeTimer() })
-                queryClient.invalidateQueries({ queryKey: trackerKeys.dailySummary() })
-                queryClient.invalidateQueries({ queryKey: trackerKeys.taskEntryCounts() })
-                queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
+                removeActiveTimer(variables.id)
+                invalidateTimerData()
+            }
+        },
+        onError: (error) => {
+            setError(error.message)
+        },
+    })
+
+    const stopAllMutation = useMutation({
+        mutationFn: stopAllTimers,
+        onMutate: () => {
+            setError("")
+        },
+        onSuccess: (data) => {
+            if ("error" in data && data.error) {
+                setError(data.error)
+            } else {
+                clearActiveTimers()
+                invalidateTimerData()
             }
         },
         onError: (error) => {
@@ -61,6 +84,7 @@ export function useTrackerMutations(
     return {
         startMutation,
         stopMutation,
-        isLoading: startMutation.isPending || stopMutation.isPending,
+        stopAllMutation,
+        isLoading: startMutation.isPending || stopMutation.isPending || stopAllMutation.isPending,
     }
 }

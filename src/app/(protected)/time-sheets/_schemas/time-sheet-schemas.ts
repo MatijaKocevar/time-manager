@@ -1,11 +1,11 @@
 import { z } from "zod"
 
-export const TIME_SHEET_TASK_FILTERS = ["all", "work", "private", "offhours"] as const
+export const TIME_SHEET_TASK_FILTERS = ["regular", "personal"] as const
 
 export const GetTimeSheetEntriesSchema = z.object({
     startDate: z.string().datetime(),
     endDate: z.string().datetime(),
-    taskFilter: z.enum(TIME_SHEET_TASK_FILTERS).optional().default("all"),
+    taskFilter: z.enum(TIME_SHEET_TASK_FILTERS).optional().default("regular"),
     fresh: z.boolean().optional(),
 })
 
@@ -24,7 +24,6 @@ export const GetDayEntriesSchema = z.object({
             "BREAK",
             "PRIVATE",
             "OVERTIME_USE",
-            "OFF_HOURS",
         ])
         .optional(),
 })
@@ -59,8 +58,8 @@ export const TimeEntryDisplaySchema = z.object({
         "BREAK",
         "PRIVATE",
         "OVERTIME_USE",
-        "OFF_HOURS",
     ]),
+    isBillable: z.boolean(),
     createdAt: z.date(),
     updatedAt: z.date(),
     task: TimeEntryTaskSchema,

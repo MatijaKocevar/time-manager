@@ -19,7 +19,6 @@ const authIdentitySchema = z.object({
             "VACATION",
             "SICK_LEAVE",
             "OVERTIME_USE",
-            "OFF_HOURS",
         ])
         .nullable()
         .optional(),

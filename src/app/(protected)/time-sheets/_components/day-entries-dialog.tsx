@@ -9,7 +9,9 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
+import { Badge } from "@/components/ui/badge"
 import { formatDuration } from "@/app/(protected)/tasks/_utils/time-helpers"
+import { unionSeconds } from "@/lib/request-hour-type"
 import { useDayEntries } from "../_hooks/use-day-entries"
 import { useTimeSheetsStore } from "../_stores/time-sheets-store"
 import { useTaskDialogStore } from "@/app/(protected)/tasks/_stores/task-dialog-stores"
@@ -22,6 +24,7 @@ interface DayEntry {
     endTime: Date | null
     duration: number | null
     type: string
+    isBillable: boolean
     task: {
         title: string
     }
@@ -38,6 +41,8 @@ interface DayEntriesDialogProps {
         active: string
         noEntries: string
         close: string
+        billable: string
+        nonBillable: string
     }
 }
 
@@ -74,13 +79,12 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
         return () => clearInterval(interval)
     }, [dayEntriesDialog.isOpen])
 
-    const totalDuration = entries.reduce((sum, entry) => {
-        if (entry.endTime === null) {
-            const elapsed = Math.floor((currentTime.getTime() - entry.startTime.getTime()) / 1000)
-            return sum + elapsed
-        }
-        return sum + (entry.duration ?? 0)
-    }, 0)
+    const totalDuration = unionSeconds(
+        entries.map((entry) => ({
+            start: new Date(entry.startTime),
+            end: entry.endTime ? new Date(entry.endTime) : currentTime,
+        }))
+    )
 
     return (
         <Dialog open={dayEntriesDialog.isOpen} onOpenChange={closeDayEntriesDialog}>
@@ -155,18 +159,32 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
                                                     {formatDuration(duration)}
                                                 </td>
                                                 <td className="p-2 sm:p-4 align-middle text-xs sm:text-sm">
-                                                    <button
-                                                        type="button"
-                                                        className="text-left hover:underline underline-offset-2 cursor-pointer"
-                                                        onClick={() =>
-                                                            openDescriptionDialog(
-                                                                entry.taskId,
-                                                                entry.task.title
-                                                            )
-                                                        }
-                                                    >
-                                                        {entry.task.title}
-                                                    </button>
+                                                    <div className="flex items-center gap-2">
+                                                        <button
+                                                            type="button"
+                                                            className="text-left hover:underline underline-offset-2 cursor-pointer"
+                                                            onClick={() =>
+                                                                openDescriptionDialog(
+                                                                    entry.taskId,
+                                                                    entry.task.title
+                                                                )
+                                                            }
+                                                        >
+                                                            {entry.task.title}
+                                                        </button>
+                                                        <Badge
+                                                            variant={
+                                                                entry.isBillable
+                                                                    ? "secondary"
+                                                                    : "outline"
+                                                            }
+                                                            className="text-[10px]"
+                                                        >
+                                                            {entry.isBillable
+                                                                ? translations.billable
+                                                                : translations.nonBillable}
+                                                        </Badge>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         )
@@ -221,6 +239,18 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
                                                         >
                                                             {entry.task.title}
                                                         </button>
+                                                        <Badge
+                                                            variant={
+                                                                entry.isBillable
+                                                                    ? "secondary"
+                                                                    : "outline"
+                                                            }
+                                                            className="ml-2 text-[10px]"
+                                                        >
+                                                            {entry.isBillable
+                                                                ? translations.billable
+                                                                : translations.nonBillable}
+                                                        </Badge>
                                                     </div>
                                                     <div className="space-y-1 text-xs">
                                                         <div className="flex justify-between">

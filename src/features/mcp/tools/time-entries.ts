@@ -30,7 +30,6 @@ const hourTypeSchema = z.enum([
     "VACATION",
     "SICK_LEAVE",
     "OVERTIME_USE",
-    "OFF_HOURS",
 ])
 
 export function registerTimeEntryTools(server: McpServer) {
@@ -57,7 +56,7 @@ export function registerTimeEntryTools(server: McpServer) {
                     fresh: true,
                 }
 
-                const allResult = await getTimeSheetEntries({ ...range, taskFilter: "all" })
+                const allResult = await getTimeSheetEntries({ ...range, taskFilter: "regular" })
 
                 if (allResult.error !== undefined) {
                     return errorResult(allResult.error)

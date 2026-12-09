@@ -8,7 +8,6 @@ export const ApiTokenHourTypeSchema = z.enum([
     "VACATION",
     "SICK_LEAVE",
     "OVERTIME_USE",
-    "OFF_HOURS",
 ])
 
 export const ApiTokenDisplaySchema = z.object({

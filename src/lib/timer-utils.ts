@@ -1,6 +1,7 @@
 import { refreshDailyHourSummary } from "@/lib/materialized-views"
 import { revalidatePath, revalidateTag } from "next/cache"
 import { broadcastUserEvent } from "@/lib/user-events"
+import { resolveActiveRequestHourType } from "@/lib/request-hour-type"
 import type { HourType, Prisma } from "@/../../prisma/generated/client"
 
 export interface TimerBroadcastData {
@@ -19,32 +20,38 @@ export async function broadcastTimerEvent(
     await broadcastUserEvent(userId, event, data)
 }
 
-export async function findActiveTimer(tx: Prisma.TransactionClient, userId: string) {
-    return await tx.taskTimeEntry.findFirst({
+export async function findActiveTimers(tx: Prisma.TransactionClient, userId: string) {
+    return await tx.taskTimeEntry.findMany({
         where: {
             userId,
             endTime: null,
         },
+        orderBy: {
+            startTime: "asc",
+        },
     })
 }
 
-export async function stopActiveTimer(tx: Prisma.TransactionClient, userId: string) {
-    const existingActiveTimer = await findActiveTimer(tx, userId)
+export async function stopActiveTimers(tx: Prisma.TransactionClient, userId: string) {
+    const timers = await findActiveTimers(tx, userId)
 
-    if (existingActiveTimer) {
-        const endTime = new Date()
-        const duration = Math.floor(
-            (endTime.getTime() - existingActiveTimer.startTime.getTime()) / 1000
-        )
+    if (timers.length === 0) {
+        return 0
+    }
 
+    const endTime = new Date()
+
+    for (const timer of timers) {
         await tx.taskTimeEntry.update({
-            where: { id: existingActiveTimer.id },
+            where: { id: timer.id },
             data: {
                 endTime,
-                duration,
+                duration: Math.floor((endTime.getTime() - timer.startTime.getTime()) / 1000),
             },
         })
     }
+
+    return timers.length
 }
 
 export async function determineHourType(
@@ -54,10 +61,6 @@ export async function determineHourType(
     isBreak: boolean,
     isPrivate: boolean
 ): Promise<HourType> {
-    if (baseType === "OFF_HOURS") {
-        return baseType
-    }
-
     if (isBreak) {
         return "BREAK"
     }
@@ -67,73 +70,17 @@ export async function determineHourType(
     }
 
     if (baseType === "WORK") {
-        const now = new Date()
+        const requestType = await resolveActiveRequestHourType(tx, userId, new Date(), [
+            "VACATION",
+            "SICK_LEAVE",
+        ])
 
-        const approvedRequests = await tx.request.findMany({
-            where: {
-                userId,
-                status: "APPROVED",
-                affectsHourType: true,
-                cancelledAt: null,
-                type: {
-                    notIn: ["VACATION", "SICK_LEAVE"],
-                },
-            },
-            orderBy: {
-                approvedAt: "desc",
-            },
-        })
-
-        for (const request of approvedRequests) {
-            let requestStart: Date
-            let requestEnd: Date
-
-            if (request.isFullDay || !request.startTime || !request.endTime) {
-                requestStart = new Date(request.startDate)
-                requestStart.setUTCHours(0, 0, 0, 0)
-                requestEnd = new Date(request.endDate)
-                requestEnd.setUTCHours(23, 59, 59, 999)
-            } else {
-                const [startHour, startMin] = request.startTime.split(":").map(Number)
-                const [endHour, endMin] = request.endTime.split(":").map(Number)
-                requestStart = new Date(request.startDate)
-                requestStart.setUTCHours(startHour, startMin, 0, 0)
-                requestEnd = new Date(request.endDate)
-                requestEnd.setUTCHours(endHour, endMin, 0, 0)
-            }
-
-            if (now >= requestStart && now <= requestEnd) {
-                return request.type
-            }
+        if (requestType) {
+            return requestType
         }
     }
 
     return baseType
-}
-
-export async function resolveOffHoursWindowType(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    baseType: HourType,
-    allowWindow: boolean
-): Promise<HourType> {
-    if (!allowWindow || baseType !== "WORK") {
-        return baseType
-    }
-
-    const now = new Date()
-
-    const window = await tx.offHoursWindow.findFirst({
-        where: {
-            userId,
-            appliesToFuture: true,
-            startDateTime: { lte: now },
-            endDateTime: { gte: now },
-        },
-        orderBy: { startDateTime: "desc" },
-    })
-
-    return window?.type ?? baseType
 }
 
 export async function revalidateTimerPaths() {

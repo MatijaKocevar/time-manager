@@ -18,7 +18,6 @@ import type { ApiTokenDisplay } from "../_schemas/api-token-schemas"
 const NONE_VALUE = "none"
 
 const TOKEN_HOUR_TYPE_OPTIONS = [
-    { value: "OFF_HOURS", labelKey: "offHours" },
     { value: "WORK", labelKey: "work" },
     { value: "WORK_FROM_HOME", labelKey: "workFromHome" },
     { value: "BREAK", labelKey: "break" },

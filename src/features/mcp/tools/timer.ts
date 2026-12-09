@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { McpServer } from "@modelcontextprotocol/server"
 import {
-    getActiveTimer,
+    getActiveTimers,
     startTimer,
     stopTimer,
 } from "@/app/(protected)/shared/_actions/timer-actions"
@@ -15,18 +15,17 @@ const hourTypeSchema = z.enum([
     "VACATION",
     "SICK_LEAVE",
     "OVERTIME_USE",
-    "OFF_HOURS",
 ])
 
 export function registerTimerTools(server: McpServer) {
     server.registerTool(
         "get_active_timer",
         {
-            title: "Get active timer",
+            title: "Get active timers",
             description:
-                "Get the currently running timer, including its entry id, task and start time, or null when no timer is running.",
+                "Get all currently running timers with their entry id, task, hour type and start time. Returns an empty array when nothing is running.",
         },
-        async (ctx) => runTool(ctx, async () => jsonResult(await getActiveTimer()))
+        async (ctx) => runTool(ctx, async () => jsonResult(await getActiveTimers()))
     )
 
     server.registerTool(
@@ -35,9 +34,9 @@ export function registerTimerTools(server: McpServer) {
             title: "Start timer",
             description:
                 "Start tracking time. Pass taskId to track a specific task, or type to track a category without a task. " +
-                "Starting a timer automatically stops any timer that is already running. " +
+                "Starting a timer keeps any other running timer running. " +
                 "Type defaults to this token's configured default (usually WORK); BREAK, PRIVATE and OVERTIME_USE must not be combined with taskId. " +
-                "OFF_HOURS requires taskId and counts toward the project but not toward working hours.",
+                "VACATION and SICK_LEAVE require an approved request covering the current time.",
             inputSchema: z.object({
                 taskId: z.string().optional().describe("Task id to track"),
                 type: hourTypeSchema
@@ -65,12 +64,12 @@ export function registerTimerTools(server: McpServer) {
         {
             title: "Stop timer",
             description:
-                "Stop a running timer. When entryId is omitted, the current active timer is stopped.",
+                "Stop a running timer by entry id. When entryId is omitted it stops the only running timer; with several running timers it returns the list so you can choose.",
             inputSchema: z.object({
                 entryId: z
                     .string()
                     .optional()
-                    .describe("Time entry id. Defaults to the active timer."),
+                    .describe("Time entry id. Defaults to the single active timer."),
             }),
         },
         async ({ entryId }, ctx) =>
@@ -78,13 +77,20 @@ export function registerTimerTools(server: McpServer) {
                 let id = entryId
 
                 if (!id) {
-                    const activeTimer = await getActiveTimer()
+                    const activeTimers = await getActiveTimers()
 
-                    if (!activeTimer) {
+                    if (activeTimers.length === 0) {
                         return errorResult("No active timer")
                     }
 
-                    id = activeTimer.id
+                    if (activeTimers.length > 1) {
+                        return jsonResult({
+                            error: "Multiple timers are running, pass entryId",
+                            activeTimers,
+                        })
+                    }
+
+                    id = activeTimers[0].id
                 }
 
                 const result = await stopTimer({ id })

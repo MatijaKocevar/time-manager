@@ -12,8 +12,7 @@ interface ActiveTimer {
 interface TasksStoreState {
     expansionOverrides: Map<string, boolean>
     expandedStatusSections: Map<string, Set<TaskStatus>>
-    activeTimer: ActiveTimer | null
-    elapsedSeconds: number
+    activeTimers: ActiveTimer[]
     selectedListId: string | null
     taskOperations: Map<string, { isLoading: boolean }>
     deletingListId: string | null
@@ -24,8 +23,8 @@ interface TasksStoreActions {
     toggleStatusSection: (listId: string | null, status: TaskStatus) => void
     hydrateExpansionState: () => void
     setActiveTimer: (taskId: string, entryId: string, startTime: Date) => void
-    clearActiveTimer: () => void
-    updateElapsedTime: (seconds: number) => void
+    removeActiveTimer: (entryId: string) => void
+    clearActiveTimers: () => void
     setSelectedListId: (listId: string | null) => void
     setTaskOperationLoading: (taskId: string, isLoading: boolean) => void
     clearTaskOperationLoading: (taskId: string) => void
@@ -103,22 +102,23 @@ export const useTasksStore = create<TasksStoreState & TasksStoreActions>((set) =
             expansionOverrides: loadExpansionOverrides(),
         })),
 
-    activeTimer: null,
+    activeTimers: [],
     setActiveTimer: (taskId, entryId, startTime) =>
-        set(() => ({
-            activeTimer: { taskId, entryId, startTime },
-            elapsedSeconds: 0,
+        set((state) => ({
+            activeTimers: [
+                ...state.activeTimers.filter(
+                    (timer) => timer.entryId !== entryId && timer.taskId !== taskId
+                ),
+                { taskId, entryId, startTime },
+            ],
         })),
-    clearActiveTimer: () =>
-        set(() => ({
-            activeTimer: null,
-            elapsedSeconds: 0,
+    removeActiveTimer: (entryId) =>
+        set((state) => ({
+            activeTimers: state.activeTimers.filter((timer) => timer.entryId !== entryId),
         })),
-
-    elapsedSeconds: 0,
-    updateElapsedTime: (seconds) =>
+    clearActiveTimers: () =>
         set(() => ({
-            elapsedSeconds: seconds,
+            activeTimers: [],
         })),
 
     selectedListId: null,

@@ -3,7 +3,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Breadcrumbs } from "@/features/breadcrumbs"
 import { NotificationsDropdownClient } from "@/features/notifications/components/notifications-dropdown-client"
 import { getNotifications } from "@/features/notifications/actions/notification-actions"
-import { getActiveTimer } from "@/app/(protected)/shared/_actions/timer-actions"
+import { getActiveTimers } from "@/app/(protected)/shared/_actions/timer-actions"
 import { getTodayWorkWindow } from "@/app/(protected)/urnik-net-overview/_utils/clock-status"
 import { getTasks } from "@/app/(protected)/tasks/_actions/task-actions"
 import { TASK_STATUS } from "@/app/(protected)/tasks/_constants/task-statuses"
@@ -20,9 +20,9 @@ export async function AppHeader({ breadcrumbTranslations }: AppHeaderProps) {
     const tCommon = await getTranslations("common.actions")
     const tClock = await getTranslations("clock.arrivalDialog")
 
-    const [notifications, activeTimer, workWindow, inProgressTasks] = await Promise.all([
+    const [notifications, activeTimers, workWindow, inProgressTasks] = await Promise.all([
         getNotifications(),
-        getActiveTimer(),
+        getActiveTimers(),
         getTodayWorkWindow(),
         getTasks({ status: TASK_STATUS.IN_PROGRESS }),
     ])
@@ -72,7 +72,7 @@ export async function AppHeader({ breadcrumbTranslations }: AppHeaderProps) {
             <div className="flex items-center gap-2">
                 <NewTaskButton />
                 <TimerStatusCompact
-                    initialActiveTimer={activeTimer}
+                    initialActiveTimers={activeTimers}
                     initialWorkStart={workWindow?.start ?? null}
                     initialWorkEnd={workWindow?.end ?? null}
                     inProgressTasks={inProgressTasks}

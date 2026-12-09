@@ -34,6 +34,8 @@ interface YearlyCalendarClientProps {
             active: string
             noEntries: string
             close: string
+            billable: string
+            nonBillable: string
         }
     }
 }

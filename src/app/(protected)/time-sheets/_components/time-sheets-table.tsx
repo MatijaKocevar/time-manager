@@ -70,10 +70,10 @@ export function TimeSheetsTable({
     const tCommon = useTranslations("common")
     const openTimeEntriesDialog = useTaskDialogStore((state) => state.openTimeEntriesDialog)
     const openDescriptionDialog = useTaskDialogStore((state) => state.openDescriptionDialog)
-    const activeTimer = useTasksStore((state) => state.activeTimer)
+    const activeTimers = useTasksStore((state) => state.activeTimers)
     const openDayEntriesDialog = useTimeSheetsStore((state) => state.openDayEntriesDialog)
     const setActiveTimer = useTasksStore((state) => state.setActiveTimer)
-    const clearActiveTimer = useTasksStore((state) => state.clearActiveTimer)
+    const removeActiveTimer = useTasksStore((state) => state.removeActiveTimer)
     const router = useRouter()
     const [loadingTask, setLoadingTask] = useState<string | null>(null)
 
@@ -88,7 +88,6 @@ export function TimeSheetsTable({
         mutationFn: startTimer,
         onSuccess: (data, variables) => {
             if (data.success && data.entryId && variables.taskId) {
-                clearActiveTimer()
                 setActiveTimer(variables.taskId, data.entryId, new Date())
                 queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
                 queryClient.invalidateQueries({ queryKey: timeSheetKeys.all })
@@ -108,8 +107,8 @@ export function TimeSheetsTable({
 
     const stopMutation = useMutation({
         mutationFn: stopTimer,
-        onSuccess: () => {
-            clearActiveTimer()
+        onSuccess: (_data, variables) => {
+            removeActiveTimer(variables.id)
             queryClient.invalidateQueries({ queryKey: taskKeys.activeTimer() })
             queryClient.invalidateQueries({ queryKey: timeSheetKeys.all })
             setLoadingTask(null)
@@ -259,7 +258,10 @@ export function TimeSheetsTable({
                                                   ? "bg-red-500"
                                                   : "bg-gray-400"
 
-                                    const isTracking = activeTimer?.taskId === task.taskId
+                                    const runningTimer = activeTimers.find(
+                                        (timer) => timer.taskId === task.taskId
+                                    )
+                                    const isTracking = Boolean(runningTimer)
                                     const isLoadingThis = loadingTask === task.taskId
 
                                     return (
@@ -345,10 +347,10 @@ export function TimeSheetsTable({
                                                         disabled={isLoadingThis}
                                                         onClick={(e) => {
                                                             e.stopPropagation()
-                                                            if (isTracking && activeTimer) {
+                                                            if (runningTimer) {
                                                                 setLoadingTask(task.taskId)
                                                                 stopMutation.mutate({
-                                                                    id: activeTimer.entryId,
+                                                                    id: runningTimer.entryId,
                                                                 })
                                                             } else {
                                                                 setLoadingTask(task.taskId)
@@ -377,10 +379,10 @@ export function TimeSheetsTable({
                                                 const holiday = isHoliday(date)
 
                                                 const displayDuration =
-                                                    isTracking && isTodayDay && activeTimer
+                                                    isTracking && isTodayDay && runningTimer
                                                         ? Math.floor(
                                                               (currentTime.getTime() -
-                                                                  activeTimer.startTime.getTime()) /
+                                                                  runningTimer.startTime.getTime()) /
                                                                   1000
                                                           )
                                                         : durationInSeconds
