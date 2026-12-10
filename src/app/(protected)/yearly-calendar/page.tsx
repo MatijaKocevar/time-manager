@@ -8,12 +8,13 @@ import { authConfig } from "@/lib/auth"
 import { getTutorialsSeen, PageTour } from "@/features/tutorial"
 
 export default async function YearlyCalendarPage() {
-    const [t, tTimeSheets, tutorialsSeen, tTutorial, tYearlyCal] = await Promise.all([
+    const [t, tTimeSheets, tutorialsSeen, tTutorial, tYearlyCal, tCommon] = await Promise.all([
         getTranslations("yearlyCalendar"),
         getTranslations("timeSheets.dayEntriesDialog"),
         getTutorialsSeen(),
         getTranslations("tutorial"),
         getTranslations("tutorial.yearlyCalendar"),
+        getTranslations("common.weekdays"),
     ])
 
     const session = await getServerSession(authConfig)
@@ -80,6 +81,15 @@ export default async function YearlyCalendarPage() {
                         year: t("year"),
                     },
                     months,
+                    weekdays: [
+                        tCommon("mon"),
+                        tCommon("tue"),
+                        tCommon("wed"),
+                        tCommon("thu"),
+                        tCommon("fri"),
+                        tCommon("sat"),
+                        tCommon("sun"),
+                    ],
                     dayEntriesDialog: {
                         title: tTimeSheets("title"),
                         description: tTimeSheets("description"),

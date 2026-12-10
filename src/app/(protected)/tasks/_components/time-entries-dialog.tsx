@@ -61,7 +61,7 @@ export function TimeEntriesDialog() {
             <Dialog open={timeEntriesDialog.isOpen} onOpenChange={closeTimeEntriesDialog}>
                 <DialogContent
                     showCloseButton={false}
-                    className="w-[95vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[85vh] flex flex-col gap-0 p-0 sm:p-6"
+                    className="w-[90vw] sm:max-w-[90vw] max-h-[85vh] flex flex-col gap-0 p-0 sm:p-6"
                 >
                     <DialogHeader className="flex-shrink-0 pb-4 px-4 pt-4 sm:px-0 sm:pt-0 flex-row items-center justify-between gap-4">
                         <DialogTitle>{t("timeEntries")}</DialogTitle>
