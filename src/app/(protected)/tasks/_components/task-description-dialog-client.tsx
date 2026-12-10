@@ -137,7 +137,7 @@ export function TaskDescriptionDialogClient({ translations }: TaskDescriptionDia
 
     return (
         <Dialog open={isOpen} onOpenChange={closeDescriptionDialog}>
-            <DialogContent className="max-w-4xl h-[85vh] flex flex-col gap-0 p-0">
+            <DialogContent className="w-[90vw] sm:max-w-[90vw] h-[85vh] flex flex-col gap-0 p-0">
                 <DialogHeader className="flex-shrink-0 px-6 pt-6 pb-3 border-b">
                     <DialogTitle className="text-base font-semibold">
                         {taskTitle ?? translations.dialogTitle}

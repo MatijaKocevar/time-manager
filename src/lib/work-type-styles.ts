@@ -54,6 +54,16 @@ export const WORK_TYPE_COLORS: Record<WorkType, Record<WorkTypeVariant, string>>
     },
 }
 
+export const WORK_TYPE_DOT_COLORS: Record<WorkType, string> = {
+    WORK: "bg-blue-500",
+    WORK_FROM_HOME: "bg-purple-500",
+    VACATION: "bg-green-500",
+    SICK_LEAVE: "bg-[#C9A227]",
+    BREAK: "bg-yellow-500",
+    PRIVATE: "bg-cyan-500",
+    OVERTIME_USE: "bg-rose-500",
+}
+
 export type ShiftLocation = "OFFICE" | "HOME" | "VACATION" | "SICK_LEAVE"
 
 const SHIFT_LOCATION_TO_WORK_TYPE: Record<ShiftLocation, WorkType> = {
@@ -73,6 +83,15 @@ export function getWorkTypeColor(
             : (type as WorkType)
 
     return WORK_TYPE_COLORS[workType]?.[variant] || WORK_TYPE_COLORS.WORK[variant]
+}
+
+export function getWorkTypeDotColor(type: WorkType | ShiftLocation): string {
+    const workType =
+        type in SHIFT_LOCATION_TO_WORK_TYPE
+            ? SHIFT_LOCATION_TO_WORK_TYPE[type as ShiftLocation]
+            : (type as WorkType)
+
+    return WORK_TYPE_DOT_COLORS[workType] ?? WORK_TYPE_DOT_COLORS.WORK
 }
 
 export type RequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"

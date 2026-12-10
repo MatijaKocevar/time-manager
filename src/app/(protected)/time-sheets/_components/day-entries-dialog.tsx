@@ -88,7 +88,7 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
 
     return (
         <Dialog open={dayEntriesDialog.isOpen} onOpenChange={closeDayEntriesDialog}>
-            <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col gap-0 p-0 sm:p-6">
+            <DialogContent className="w-[90vw] sm:max-w-[90vw] max-h-[85vh] flex flex-col gap-0 p-0 sm:p-6">
                 <DialogHeader className="flex-shrink-0 pb-4 px-6 pt-6 sm:px-0 sm:pt-0">
                     <DialogTitle>{translations.title}</DialogTitle>
                     <DialogDescription>{translations.description}</DialogDescription>
@@ -143,10 +143,10 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
                                                 key={entry.id}
                                                 className="border-b transition-colors hover:bg-muted/50"
                                             >
-                                                <td className="p-2 sm:p-4 align-middle font-mono text-xs sm:text-sm">
+                                                <td className="p-2 sm:p-4 align-middle font-mono text-xs sm:text-sm whitespace-nowrap">
                                                     {formatTime(entry.startTime)}
                                                 </td>
-                                                <td className="p-2 sm:p-4 align-middle font-mono text-xs sm:text-sm">
+                                                <td className="p-2 sm:p-4 align-middle font-mono text-xs sm:text-sm whitespace-nowrap">
                                                     {isActive ? (
                                                         <span className="text-muted-foreground italic">
                                                             {translations.active}
@@ -155,14 +155,14 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
                                                         formatTime(entry.endTime)
                                                     ) : null}
                                                 </td>
-                                                <td className="p-2 sm:p-4 align-middle text-right font-mono text-xs sm:text-sm">
+                                                <td className="p-2 sm:p-4 align-middle text-right font-mono text-xs sm:text-sm whitespace-nowrap">
                                                     {formatDuration(duration)}
                                                 </td>
-                                                <td className="p-2 sm:p-4 align-middle text-xs sm:text-sm">
-                                                    <div className="flex items-center gap-2">
+                                                <td className="p-2 sm:p-4 align-middle text-xs sm:text-sm w-full max-w-0">
+                                                    <div className="flex items-center gap-2 min-w-0">
                                                         <button
                                                             type="button"
-                                                            className="text-left hover:underline underline-offset-2 cursor-pointer"
+                                                            className="text-left hover:underline underline-offset-2 cursor-pointer truncate min-w-0"
                                                             onClick={() =>
                                                                 openDescriptionDialog(
                                                                     entry.taskId,
@@ -178,7 +178,7 @@ export function DayEntriesDialog({ translations }: DayEntriesDialogProps) {
                                                                     ? "secondary"
                                                                     : "outline"
                                                             }
-                                                            className="text-[10px]"
+                                                            className="text-[10px] shrink-0"
                                                         >
                                                             {entry.isBillable
                                                                 ? translations.billable

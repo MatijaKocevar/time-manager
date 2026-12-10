@@ -24,6 +24,7 @@ interface YearlyCalendarClientProps {
             year: string
         }
         months: string[]
+        weekdays: string[]
         dayEntriesDialog: {
             title: string
             description: string
